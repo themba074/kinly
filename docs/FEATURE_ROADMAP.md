@@ -1,10 +1,10 @@
 # Kinly Feature Roadmap
 
 **Status:** Active delivery plan  
-**Last updated:** 27 November 2026
-**Current feature:** 1B - register or sign in and retrieve the user's minimal profile (**In progress**)
-**Current work package:** iOS local sign-in adapter and honest authentication states
-**Next planned feature:** 1B - register or sign in and retrieve the user's minimal profile
+**Last updated:** 4 December 2026
+**Current feature:** 1C - list and revoke sessions/devices and manage push tokens (**Proposed**)
+**Current work package:** local MVP session and device ownership contract
+**Next planned feature:** 1C - list and revoke sessions/devices and manage push tokens
 **Rule:** One feature may be in progress; its approved work packages may proceed in parallel when dependencies allow.
 
 This is Kinly's single delivery-planning document. The PRD defines what the
@@ -64,7 +64,19 @@ progress**. “Complete” requires the Definition of Done in `AGENTS.md`, inclu
 verification and close-out evidence; a working happy path or polished UI is not
 enough.
 
-### 1.1 Execution order
+### 1.2 Local MVP scope amendment — 4 December 2026
+
+The user approved building and evaluating the MVP locally before hosting it.
+Local synthetic identity, session, device, circle, and future location work are
+therefore the MVP delivery boundary. Hosted identity-provider registration, real
+email delivery, cloud deployment, and real-user processing remain deferred
+release gates. No AWS resource, provider account, paid service, or billable
+trial is created during local MVP work. Feature 1B is complete for the local
+MVP boundary because its backend, Android, iOS, secure storage, and CI evidence
+pass; hosted verification remains deferred until a later approved funding and
+deployment amendment.
+
+### 1.3 Execution order
 
 The remaining default order is:
 
@@ -314,7 +326,7 @@ they would imply unapproved providers, retention, and backend behaviour.
 | ID | Feature outcome | Completion gate | Status |
 |---|---|---|---|
 | 1A | Choose the identity provider, sign-in methods, recovery, and key-management boundary. | ADR and identity threat model are approved. | **Complete** |
-| 1B | Register or sign in and retrieve the authenticated user's minimal profile. | Approved email/phone ownership verification, backend token validation, `/api/v1/me`, Android and iOS onboarding/sign-in, cancellation, expiry, recovery, secure storage, safe logs, rate limits, and invalid-token tests pass. | **In progress** |
+| 1B | Register or sign in and retrieve the authenticated user's minimal profile. | Local synthetic identity contract, backend token validation, `/api/v1/me`, Android and iOS onboarding/sign-in states, cancellation, expiry, secure storage, safe logs, rate limits, invalid-token tests, and both iOS CI jobs pass. Hosted provider registration, real email recovery, and real-user verification are deferred release gates. | **Complete** |
 | 1C | List and revoke a user's sessions/devices and manage push tokens. | Device registration is idempotent; the owner can list bounded non-sensitive device/session metadata and revoke access; token rotation, removal, ownership denial, cache invalidation, logout cleanup, and sensitive-log tests pass. No notification is sent yet. | Planned |
 
 ### Phase 2 - Circles and consent
@@ -485,12 +497,12 @@ member data, map, push, location, or safety behaviour.
 | UI4.2 | Eleven new and forty-eight cumulative Compose tests passed; Care and Safety truthfulness, accessibility, screenshots, builds, lint, release exclusion, and CI verified. |
 | UI4.3 | Twelve targeted Compose tests passed; History/privacy truthfulness, grant and revocation boundaries, accessibility, all six screenshots, builds, lint, and release exclusion verified. |
 
-Features 0A through 0G, UI1 through UI4, and 1A are **Complete**. The team
-approved ADR 0003 and the identity threat model on 16 November 2026. Feature
-1B local synthetic work packages were approved on 16 November 2026 and remain
-in progress. Managed-provider verification remains gated by ADR 0002; no
-provider resource or real-user data is authorised. Interactive VoiceOver and
-physical-device review remain future verification work.
+Features 0A through 0G, UI1 through UI4, 1A, and the local MVP boundary of 1B
+are **Complete**. The team approved ADR 0003 and the identity threat model on
+16 November 2026. Managed-provider verification, hosted recovery, and real-user
+processing remain deferred release gates under ADR 0002; no provider resource or
+real-user data is authorised. Interactive VoiceOver and physical-device review
+remain future verification work.
 
 The first 1B work package established the account migration, synthetic threat
 cases, and the `/me` contract. The second work package implemented the local backend
@@ -505,9 +517,8 @@ redirect checking, Keystore-backed session storage, signed-out, cancelled,
 expired, offline, unavailable, and signed-in states, and the authenticated Home
 status card. On 27 November 2026, Android unit tests, lint, debug/release
 builds, and 65 connected Pixel 8 tests passed with no failures or skips. iOS
-local sign-in is now the active work package; its implementation is present,
-with macOS/Xcode CI still required for compile, simulator, accessibility, and
-release-boundary verification because this Windows workspace cannot run Xcode.
-Provider provisioning, hosted registration and recovery, real key rotation and
-revocation checks, and end-to-end mobile verification remain gated by ADR 0002.
+local sign-in then passed the macOS/Xcode Debug and Release verification,
+Keychain coverage, iOS 17.5 boundary, and repository guardrails in CI. Hosted
+provider provisioning, real email recovery, real key rotation and revocation,
+and end-to-end managed-provider verification remain deferred under ADR 0002.
 No provider resource or real-user data has been created.

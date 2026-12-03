@@ -1,7 +1,7 @@
 # Feature 1B proposal - sign-in and minimal profile
 
-**Status:** Approved for local synthetic work packages; managed-provider verification remains gated
-**Date:** 2026-11-16  
+**Status:** Complete for the local MVP boundary; hosted verification deferred
+**Date:** 2026-12-04
 **Roadmap ID:** 1B
 
 ## Outcome and boundary
@@ -100,6 +100,8 @@ before the managed-provider verification. Rollback removes the new endpoint
 and mobile entry points through a reviewed code change; an applied migration
 is never edited or destructively reversed.
 
-The team approved the local synthetic work packages on 16 November 2026. This does
-not authorize Cognito provisioning or real email delivery. The feature remains
-in progress until every completion gate can be verified.
+The team approved the local synthetic work packages on 16 November 2026. The
+backend, Android, iOS, secure-storage, and CI evidence now satisfy the local
+MVP boundary. Cognito provisioning, real email delivery, and provider-backed
+recovery/revocation remain deferred release gates under ADR 0002 and are not
+required for local MVP development.
