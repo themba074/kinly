@@ -1,6 +1,6 @@
 # Feature 1C proposal - local session and device ownership
 
-**Status:** Proposed for local MVP implementation
+**Status:** Approved; implementation in progress for local MVP
 **Date:** 2026-12-04
 **Roadmap ID:** 1C
 
@@ -55,5 +55,6 @@ foreground API calls; no background work is introduced. Changes are reversible
 through versioned migrations and repository rollback, without destructive local
 or cloud operations.
 
-Implementation requires explicit approval of this proposal. The managed
-provider and hosted release gates remain outside this feature.
+The user approved implementation on 4 December 2026. Runtime verification and
+mobile work packages remain before feature close-out; managed provider and
+hosted release gates remain outside this feature.

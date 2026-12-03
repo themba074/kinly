@@ -32,7 +32,9 @@ class IdentityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.GET, "/actuator/health/**", "/actuator/info")
                         .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/me", "/api/v1/devices").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/devices").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/devices/**").authenticated()
                         .anyRequest().denyAll())
                 .httpBasic(basic -> basic.disable())
                 .formLogin(login -> login.disable())

@@ -3,7 +3,7 @@
   "info": {
     "title": "Kinly API",
     "version": "0.1.0",
-    "description": "Versioned Kinly product API. Only the local synthetic identity profile read is implemented. Operational actuator endpoints are outside this contract."
+    "description": "Versioned Kinly API for the local MVP synthetic identity and device-session slice. Operational actuator endpoints are outside this contract."
   },
   "servers": [
     {
@@ -35,6 +35,45 @@
           "503": { "$ref": "#/components/responses/IdentityUnavailable" }
         }
       }
+    },
+    "/devices": {
+      "get": {
+        "operationId": "listMyDevices",
+        "summary": "List the caller's bounded device sessions",
+        "security": [{ "bearerAccessToken": [] }],
+        "responses": {
+          "200": {
+            "description": "The caller's devices",
+            "headers": { "Cache-Control": { "schema": { "type": "string", "const": "no-store" } } },
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/DeviceView" } } } }
+          },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" }
+        }
+      },
+      "post": {
+        "operationId": "registerMyDevice",
+        "summary": "Register or refresh the caller's local device session",
+        "security": [{ "bearerAccessToken": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DeviceRequest" } } } },
+        "responses": {
+          "201": { "description": "Device registered", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DeviceView" } } } },
+          "400": { "$ref": "#/components/responses/InvalidDevice" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" }
+        }
+      }
+    },
+    "/devices/{deviceId}": {
+      "delete": {
+        "operationId": "revokeMyDevice",
+        "summary": "Revoke one of the caller's devices",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "name": "deviceId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "204": { "description": "Device revoked" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/DeviceNotFound" }
+        }
+      }
     }
   },
   "components": {
@@ -56,6 +95,30 @@
           "displayName": { "type": ["string", "null"], "maxLength": 120 }
         }
       },
+      "DeviceRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["installationId", "platform", "appVersion"],
+        "properties": {
+          "installationId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "platform": { "type": "string", "enum": ["ANDROID", "IOS"] },
+          "appVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "pushTokenReference": { "type": ["string", "null"], "maxLength": 128, "description": "Opaque local reference only; raw push tokens are never accepted or returned." }
+        }
+      },
+      "DeviceView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "platform", "appVersion", "createdAt", "lastSeenAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "platform": { "type": "string", "enum": ["ANDROID", "IOS"] },
+          "appVersion": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "lastSeenAt": { "type": "string", "format": "date-time" },
+          "revokedAt": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
       "SafeError": {
         "type": "object",
         "additionalProperties": false,
@@ -64,7 +127,7 @@
           "code": {
             "type": "string",
             "enum": ["AUTHENTICATION_REQUIRED", "ACCOUNT_UNVERIFIED", "ACCOUNT_DISABLED",
-              "RATE_LIMITED", "IDENTITY_UNAVAILABLE"]
+            "RATE_LIMITED", "IDENTITY_UNAVAILABLE", "INVALID_DEVICE", "DEVICE_NOT_FOUND", "SESSION_REVOKED"]
           },
           "message": { "type": "string" }
         }
@@ -95,6 +158,15 @@
         "content": {
           "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } }
         }
+      }
+      ,
+      "InvalidDevice": {
+        "description": "Device metadata is invalid",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } }
+      },
+      "DeviceNotFound": {
+        "description": "The device is not owned by the caller or does not exist",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } }
       }
     }
   },

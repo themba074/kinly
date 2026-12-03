@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -115,6 +118,38 @@ class IdentityApiIntegrationTest {
     }
 
     @Test
+    void registersIdempotentlyListsBoundedMetadataAndRevokesOnlyOwnedDevice() throws Exception {
+        when(decoder.decode("synthetic-device")).thenReturn(jwt("synthetic-device", "subject-device"));
+        when(provider.verify(any(Jwt.class))).thenReturn(
+                new VerifiedIdentity(ISSUER, "subject-device", "device@example.invalid", "Device"));
+
+        String body = "{\"installationId\":\"install-1\",\"platform\":\"ANDROID\","
+                + "\"appVersion\":\"1.2.3\",\"pushTokenReference\":\"opaque-ref\"}";
+        String first = mvc.perform(post("/api/v1/devices").header("Authorization", "Bearer synthetic-device")
+                        .contentType("application/json").content(body))
+                .andExpect(status().isCreated()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.pushTokenReference").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        String second = mvc.perform(post("/api/v1/devices").header("Authorization", "Bearer synthetic-device")
+                        .contentType("application/json").content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        assertThat(new JsonMapper().readTree(second).path("id").asText())
+                .isEqualTo(new JsonMapper().readTree(first).path("id").asText());
+        mvc.perform(get("/api/v1/devices").header("Authorization", "Bearer synthetic-device"))
+                .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$[0].platform").value("ANDROID"))
+                .andExpect(jsonPath("$[0].installationId").doesNotExist())
+                .andExpect(jsonPath("$[0].sessionKey").doesNotExist());
+
+        UUID deviceId = UUID.fromString(new JsonMapper().readTree(first).path("id").asText());
+        mvc.perform(delete("/api/v1/devices/" + deviceId)
+                        .header("Authorization", "Bearer synthetic-device"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer synthetic-device"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("SESSION_REVOKED"));
+    }
+
+    @Test
     void rejectsMissingForgedAndUnverifiedIdentityWithoutCreatingAccounts() throws Exception {
         mvc.perform(get("/api/v1/me"))
                 .andExpect(status().isUnauthorized())
@@ -212,7 +247,7 @@ class IdentityApiIntegrationTest {
 
     private static Jwt jwt(String value, String subject) {
         return Jwt.withTokenValue(value).header("alg", "RS256").issuer(ISSUER)
-                .subject(subject).claim("token_use", "access")
+                .subject(subject).id(value).claim("token_use", "access")
                 .claim("client_id", "synthetic-client").build();
     }
 }
