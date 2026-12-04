@@ -172,6 +172,9 @@ struct AuthStatusCard: View {
         case .expired:
             authText(title: "Session expired", detail: "Sign in again to confirm access.")
             retryButton
+        case .revoked:
+            authText(title: "Session revoked", detail: "This device session was revoked. Sign in again to continue.")
+            retryButton
         case .offline:
             authText(title: "You appear to be offline", detail: "Connect to the internet and try again.")
             retryButton
@@ -206,7 +209,7 @@ struct AuthStatusCard: View {
     private var background: Color {
         switch authModel.state {
         case .signedIn: .kinlyFresh100
-        case .unavailable, .failed, .expired: .kinlyDanger100
+        case .unavailable, .failed, .expired, .revoked: .kinlyDanger100
         default: .kinlySky100
         }
     }

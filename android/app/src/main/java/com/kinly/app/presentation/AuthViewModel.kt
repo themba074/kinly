@@ -20,6 +20,7 @@ sealed interface AuthUiState {
     data class SignedIn(val displayName: String?) : AuthUiState
     data object Cancelled : AuthUiState
     data object Expired : AuthUiState
+    data object Revoked : AuthUiState
     data object Offline : AuthUiState
     data object NotConfigured : AuthUiState
     data object Unavailable : AuthUiState
@@ -101,6 +102,7 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
         is AuthResult.SignedIn -> AuthUiState.SignedIn(profile.displayName)
         AuthResult.Cancelled -> AuthUiState.Cancelled
         AuthResult.Expired -> AuthUiState.Expired
+        AuthResult.Revoked -> AuthUiState.Revoked
         AuthResult.Offline -> AuthUiState.Offline
         AuthResult.Unavailable -> AuthUiState.Unavailable
         AuthResult.Failed -> AuthUiState.Failed

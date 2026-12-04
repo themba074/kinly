@@ -68,6 +68,7 @@ enum AuthState: Equatable, Sendable {
     case signedIn(String)
     case cancelled
     case expired
+    case revoked
     case offline
     case unavailable
     case failed
@@ -81,6 +82,7 @@ enum AuthState: Equatable, Sendable {
         case let .signedIn(name): "Signed in as \(name)"
         case .cancelled: "Sign-in cancelled"
         case .expired: "Session expired"
+        case .revoked: "Session revoked; sign in again"
         case .offline: "Offline"
         case .unavailable: "Sign-in service unavailable"
         case .failed: "Sign-in failed"
@@ -367,6 +369,10 @@ final class IOSAuthRepository: NSObject, ASWebAuthenticationPresentationContextP
                 return .signedIn(profile.displayName?.isEmpty == false ? profile.displayName! : profile.email)
             case 401:
                 sessions.clear()
+                if let error = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   error["code"] as? String == "SESSION_REVOKED" {
+                    return .revoked
+                }
                 return .expired
             case 403, 429, 503:
                 return .unavailable

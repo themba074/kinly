@@ -226,6 +226,7 @@ internal fun AuthStatusCard(
         is AuthUiState.SignedIn -> "Signed in"
         AuthUiState.Cancelled -> "Sign-in cancelled"
         AuthUiState.Expired -> "Session expired"
+        AuthUiState.Revoked -> "Session revoked"
         AuthUiState.Offline -> "Offline, sign-in status not confirmed"
         AuthUiState.Unavailable -> "Sign-in service unavailable"
         AuthUiState.Failed -> "Sign-in failed"
@@ -247,6 +248,7 @@ internal fun AuthStatusCard(
             Text(status, style = MaterialTheme.typography.bodyLarge, color = Ocean900)
             when (state) {
                 AuthUiState.SignedOut, AuthUiState.Cancelled, AuthUiState.Expired,
+                AuthUiState.Revoked,
                 AuthUiState.Failed -> Button(
                     onClick = onSignIn,
                     modifier = Modifier.fillMaxWidth().height(48.dp),

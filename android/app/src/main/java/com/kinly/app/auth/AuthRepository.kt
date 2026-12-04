@@ -9,6 +9,7 @@ sealed interface AuthResult {
     data class SignedIn(val profile: MinimalProfile) : AuthResult
     data object Cancelled : AuthResult
     data object Expired : AuthResult
+    data object Revoked : AuthResult
     data object Offline : AuthResult
     data object Unavailable : AuthResult
     data object Failed : AuthResult

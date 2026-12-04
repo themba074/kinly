@@ -79,7 +79,7 @@ class AppAuthRepository(
             return AuthResult.Expired
         }
         val profile = profile(session.accessToken)
-        if (profile == AuthResult.Expired) sessions.clear()
+        if (profile == AuthResult.Expired || profile == AuthResult.Revoked) sessions.clear()
         return profile
     }
 
@@ -120,7 +120,16 @@ class AppAuthRepository(
                         ),
                     )
                 }
-                401 -> AuthResult.Expired
+                401 -> {
+                    val errorBody = runCatching {
+                        connection.errorStream?.bufferedReader()?.use { it.readText() }
+                    }.getOrNull().orEmpty()
+                    if (errorBody.contains("\"SESSION_REVOKED\"")) {
+                        AuthResult.Revoked
+                    } else {
+                        AuthResult.Expired
+                    }
+                }
                 403, 429, 503 -> AuthResult.Unavailable
                 else -> AuthResult.Failed
             }

@@ -48,6 +48,11 @@ class AuthViewModelTest {
         advanceUntilIdle()
         assertEquals(AuthUiState.Expired, model.state.value)
 
+        repository.restored = AuthResult.Revoked
+        model.refresh()
+        advanceUntilIdle()
+        assertEquals(AuthUiState.Revoked, model.state.value)
+
         repository.completion = AuthResult.SignedIn(
             MinimalProfile("opaque-id", "adult-one@example.invalid", "Adult One"),
         )
