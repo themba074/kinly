@@ -26,13 +26,23 @@ class IdentityService {
 
     @Transactional
     AuthenticatedAccount authenticate(Jwt jwt) {
+        AuthenticatedAccount account = account(jwt);
+        if (devices.isSessionRevoked(SessionKey.from(jwt))) {
+            throw new IdentityFailure("SESSION_REVOKED");
+        }
+        return account;
+    }
+
+    @Transactional
+    AuthenticatedAccount authenticateForRevocation(Jwt jwt) {
+        return account(jwt);
+    }
+
+    private AuthenticatedAccount account(Jwt jwt) {
         VerifiedIdentity identity = provider.verify(jwt);
         IdentityAccountRepository.Account account = accounts.upsert(identity);
         if (!"ACTIVE".equals(account.state())) {
             throw new IdentityFailure("ACCOUNT_DISABLED");
-        }
-        if (devices.isSessionRevoked(SessionKey.from(jwt))) {
-            throw new IdentityFailure("SESSION_REVOKED");
         }
         return new AuthenticatedAccount(account.id(), account.email(), account.displayName());
     }

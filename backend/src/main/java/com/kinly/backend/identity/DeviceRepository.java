@@ -44,9 +44,10 @@ class DeviceRepository {
                 (rs, row) -> read(rs), accountId);
     }
 
-    boolean revoke(UUID accountId, UUID deviceId) {
+    boolean revoke(UUID accountId, UUID deviceId, String sessionKey) {
         return jdbc.update("UPDATE identity_device SET revoked_at = COALESCE(revoked_at, now()) "
-                + "WHERE id = ? AND account_id = ?", deviceId, accountId) == 1;
+                + "WHERE id = ? AND account_id = ? AND (session_key = ? OR revoked_at IS NOT NULL)",
+                deviceId, accountId, sessionKey) == 1;
     }
 
     private static Device read(java.sql.ResultSet rs) throws java.sql.SQLException {

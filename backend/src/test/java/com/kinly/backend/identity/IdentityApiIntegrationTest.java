@@ -145,6 +145,9 @@ class IdentityApiIntegrationTest {
         mvc.perform(delete("/api/v1/devices/" + deviceId)
                         .header("Authorization", "Bearer synthetic-device"))
                 .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/devices/" + deviceId)
+                        .header("Authorization", "Bearer synthetic-device"))
+                .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/me").header("Authorization", "Bearer synthetic-device"))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("SESSION_REVOKED"));
     }
