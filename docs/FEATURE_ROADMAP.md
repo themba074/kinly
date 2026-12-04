@@ -3,7 +3,7 @@
 **Status:** Active delivery plan  
 **Last updated:** 4 December 2026
 **Current feature:** 1C - list and revoke sessions/devices and manage push tokens (**In progress**)
-**Current work package:** backend local session/device ownership API (implementation complete; runtime verification pending)
+**Current work package:** backend and mobile revoked-session handling (backend and Android verified; iOS runtime verification pending)
 **Next planned feature:** 1C - list and revoke sessions/devices and manage push tokens
 **Rule:** One feature may be in progress; its approved work packages may proceed in parallel when dependencies allow.
 
