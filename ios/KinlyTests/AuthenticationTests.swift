@@ -50,6 +50,10 @@ final class AuthenticationTests: XCTestCase {
         XCTAssertFalse(AuthProtocol.validCallback(wrongHost, request: request, configuration: configuration))
     }
 
+    func testRevokedSessionStateIsTruthfulAndAccessible() {
+        XCTAssertEqual(AuthState.revoked.accessibilityValue, "Session revoked; sign in again")
+    }
+
     @MainActor
     func testKeychainSessionStoreRoundTrips() {
         let store = KeychainSessionStore(
