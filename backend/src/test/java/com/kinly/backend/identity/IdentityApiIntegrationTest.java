@@ -250,7 +250,7 @@ class IdentityApiIntegrationTest {
 
     private static Jwt jwt(String value, String subject) {
         return Jwt.withTokenValue(value).header("alg", "RS256").issuer(ISSUER)
-                .subject(subject).id(value).claim("token_use", "access")
+                .subject(subject).claim("jti", value).claim("token_use", "access")
                 .claim("client_id", "synthetic-client").build();
     }
 }

@@ -14,7 +14,7 @@ class OpenApiFoundationContractTest {
     private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Test
-    void declaresOnlyTheAuthenticatedMinimalProfileRead() throws Exception {
+    void declaresAuthenticatedProfileAndLocalDeviceSessionReads() throws Exception {
         Path contract = Path.of(System.getProperty("user.dir"), "..", "contracts", "openapi.json")
                 .normalize();
 
@@ -28,7 +28,7 @@ class OpenApiFoundationContractTest {
         assertThat(document.path("servers").path(0).path("url").asString())
                 .isEqualTo("http://localhost:8080/api/v1");
         assertThat(document.path("paths").isObject()).isTrue();
-        assertThat(document.path("paths").size()).isEqualTo(1);
+        assertThat(document.path("paths").size()).isEqualTo(3);
         JsonNode profileRead = document.path("paths").path("/me").path("get");
         assertThat(profileRead.path("operationId").asString()).isEqualTo("getMyProfile");
         assertThat(profileRead.path("security").path(0).has("bearerAccessToken")).isTrue();
@@ -37,6 +37,12 @@ class OpenApiFoundationContractTest {
         assertThat(profileRead.path("responses").has("403")).isTrue();
         assertThat(profileRead.path("responses").has("429")).isTrue();
         assertThat(profileRead.path("responses").has("503")).isTrue();
+        assertThat(document.path("paths").path("/devices").path("get")
+                .path("operationId").asString()).isEqualTo("listMyDevices");
+        assertThat(document.path("paths").path("/devices").path("post")
+                .path("operationId").asString()).isEqualTo("registerMyDevice");
+        assertThat(document.path("paths").path("/devices/{deviceId}").path("delete")
+                .path("operationId").asString()).isEqualTo("revokeMyDevice");
         JsonNode profile = document.path("components").path("schemas").path("MinimalProfile");
         assertThat(profile.path("additionalProperties").asBoolean()).isFalse();
         assertThat(profile.path("properties").size()).isEqualTo(3);
