@@ -71,7 +71,7 @@ class FoundationIntegrationTest {
                 Integer.class);
 
         assertThat(postgisExtensionCount).isEqualTo(1);
-        assertThat(migrationCount).isEqualTo(2);
+        assertThat(migrationCount).isEqualTo(3);
         Integer identityTableCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.tables "
                         + "WHERE table_schema = 'public' AND table_name = 'identity_account'",

@@ -40,7 +40,7 @@ final class IdentityController {
 
     @DeleteMapping("/api/v1/devices/{deviceId}")
     ResponseEntity<Void> revokeDevice(@AuthenticationPrincipal Jwt jwt,
-            @PathVariable UUID deviceId) {
+            @PathVariable("deviceId") UUID deviceId) {
         devices.revoke(jwt, deviceId);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }

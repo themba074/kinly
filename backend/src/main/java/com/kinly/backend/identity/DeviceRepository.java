@@ -52,8 +52,13 @@ class DeviceRepository {
 
     private static Device read(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new Device(rs.getObject("id", UUID.class), rs.getString("platform"),
-                rs.getString("app_version"), rs.getObject("created_at", Instant.class),
-                rs.getObject("last_seen_at", Instant.class), rs.getObject("revoked_at", Instant.class));
+                rs.getString("app_version"), instant(rs, "created_at"),
+                instant(rs, "last_seen_at"), instant(rs, "revoked_at"));
+    }
+
+    private static Instant instant(java.sql.ResultSet rs, String column) throws java.sql.SQLException {
+        java.sql.Timestamp timestamp = rs.getTimestamp(column);
+        return timestamp == null ? null : timestamp.toInstant();
     }
 
     record Device(UUID id, String platform, String appVersion, Instant createdAt,

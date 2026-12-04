@@ -23,7 +23,7 @@ class DeviceService {
         return view(devices.register(account.id(), request, SessionKey.from(jwt)));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     List<DeviceView> list(Jwt jwt) {
         return devices.list(identity.authenticate(jwt).id()).stream().map(this::view).toList();
     }
