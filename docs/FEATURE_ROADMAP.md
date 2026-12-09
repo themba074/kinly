@@ -4,7 +4,7 @@
 **Last updated:** 9 December 2026
 **Current feature:** 2A - private circle lifecycle is approved and in progress
 **Current work package:** Integration, platform verification, and close-out documentation
-**Immediate next action:** verify iOS on the current and iOS 17.5 CI simulators, retry Android connected tests if the emulator recovers, then close out 2A with exact evidence
+**Immediate next action:** rerun iOS current and iOS 17.5 CI after correcting the stale Settings UI assertion, then close out 2A with exact evidence
 **Next planned feature:** 2A - create, rename, list, select, leave, and delete a private circle
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 

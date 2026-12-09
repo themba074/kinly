@@ -189,3 +189,10 @@ Windows workspace. The required current-runtime and iOS 17.5 simulator CI jobs
 remain the next verification gate. Final close-out evidence will replace this
 in-progress record only after those results and repository guardrails are known.
 
+The first current-runtime and iOS 17.5 CI executions compiled the app and
+passed all 18 unit tests, including both circle-model tests. Their shared UI
+suite then failed because the pre-2A navigation assertion still expected
+Settings to be unavailable. The assertion now verifies the real signed-out
+private-circle Settings state while Safety and History retain their truthful
+unavailable checks; a rerun is required before close-out.
+

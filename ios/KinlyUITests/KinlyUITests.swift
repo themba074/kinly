@@ -32,13 +32,20 @@ final class KinlyUITests: XCTestCase {
         assertMinimumTargetSize(placesButton, named: "Open Places")
         keepScreenshot(app, named: "Home-portrait")
 
-        for destination in ["Safety", "History", "Settings"] {
+        for destination in ["Safety", "History"] {
             tabBar.buttons[destination].tap()
             let unavailable = app.descendants(matching: .any)["unavailable_\(destination.lowercased())"]
             XCTAssertTrue(unavailable.waitForExistence(timeout: 2), destination)
             XCTAssertTrue(unavailable.label.contains("Not available in this build"), destination)
             keepScreenshot(app, named: "\(destination)-portrait")
         }
+
+        tabBar.buttons["Settings"].tap()
+        XCTAssertTrue(app.staticTexts["Private circles"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["Membership does not enable location sharing."].exists)
+        XCTAssertTrue(app.staticTexts["Sign in to manage private circles."].exists)
+        XCTAssertFalse(app.staticTexts["Not available in this build"].exists)
+        keepScreenshot(app, named: "Settings-portrait")
 
         tabBar.buttons["Home"].tap()
         placesButton.tap()
