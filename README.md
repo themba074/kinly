@@ -90,9 +90,11 @@ evidence. Interactive VoiceOver and physical-device review remain unverified.
 ADR 0003 and the identity threat model are approved. Features 1A through 1C are
 complete for the local MVP identity/device boundary. The exact current
 feature, work package, and next action are maintained only in the header of
-`docs/FEATURE_ROADMAP.md`. Feature 2A is approved and its local private-circle
-lifecycle is implemented across the contract, backend, Android, and iOS; final
-platform CI and connected-test evidence is still in progress.
+`docs/FEATURE_ROADMAP.md`. Feature 2A's local private-circle lifecycle is
+complete across the contract, backend, Android, and iOS. Backend, Android, and
+both iOS simulator CI paths pass; the Android connected UI test remains
+unverified because the disposable local AVD stayed offline. Feature 2B is next
+but has not yet been proposed or approved.
 Managed-provider verification remains gated by the
 ZAR 0 boundary. Real hosted identity, consent, location, notification,
 safety, and AWS behaviour remain unimplemented.

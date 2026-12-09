@@ -2,10 +2,10 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 9 December 2026
-**Current feature:** 2A - private circle lifecycle is approved and in progress
-**Current work package:** Integration, platform verification, and close-out documentation
-**Immediate next action:** rerun iOS current and iOS 17.5 CI after correcting the stale Settings UI assertion, then close out 2A with exact evidence
-**Next planned feature:** 2A - create, rename, list, select, leave, and delete a private circle
+**Current feature:** None - 2A is complete; 2B is not yet proposed or approved
+**Current work package:** None - awaiting the 2B feature proposal and approval
+**Immediate next action:** prepare the bounded 2B invitation and membership proposal, then request one explicit feature approval before implementation
+**Next planned feature:** 2B - invite a member and manage membership
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
 This is Kinly's single delivery-planning document. The PRD defines what the
@@ -370,10 +370,43 @@ they would imply unapproved providers, retention, and backend behaviour.
 
 | ID | Feature outcome | Completion gate | Status |
 |---|---|---|---|
-| 2A | Create, rename, list, select, leave, and delete a private circle. | Circle-scoped backend and mobile states pass empty/error, ownership, last-owner, leave/delete confirmation, audit, authorization, and cross-circle denial tests. Destructive states are recoverable where policy allows, and no location data is shown. | **In progress** |
+| 2A | Create, rename, list, select, leave, and delete a private circle. | Circle-scoped backend and mobile states pass empty/error, ownership, last-owner, leave/delete confirmation, audit, authorization, and cross-circle denial tests. Destructive states are recoverable where policy allows, and no location data is shown. | **Complete** |
 | 2B | Invite a member and manage membership. | Create, cancel, expire, accept, leave, remove, and administrator-transfer flows pass replay, last-admin, immediate access-loss, cache, and audit tests. | Planned |
 | 2C | Give each adult member visible sharing controls. | Grant, pause, resume, precise/approximate, expiry, audience visibility, and mobile accessibility pass; only the subject can change their grant. No location is collected yet. | Planned |
 | 2D | Harden consent and membership revocation. | Concurrent read/revoke, removed-member, cross-circle, expired-grant, cache invalidation, and abuse-case tests prove future access stops immediately. | Planned |
+
+#### 2A close-out - private circle lifecycle
+
+Feature 2A completed on 9 December 2026 within its approved local synthetic
+boundary. The versioned contract, Flyway V4 schema, Circles threat model,
+transactional backend lifecycle, privacy-safe audit trail, Android experience,
+and iOS experience implement create, list, select, rename, leave, and delete
+without adding invitations, consent, location, notification, provider, or cloud
+behaviour. Circle selection remains client-local presentation state and never
+authorizes a server request. Delete tombstones the circle, erases its mutable
+name, removes active memberships atomically, and retains only opaque lifecycle
+and audit evidence.
+
+The Docker-backed backend suite passed 30 tests with no failures, errors, or
+skips, including authenticated success, validation, idempotency, ownership,
+removed/revoked access, audit atomicity, and uniform unknown/cross-circle
+denial. Android passed 11 unit tests, lint, debug and test APK assembly, and
+release assembly locally; Android GitHub Actions run `48300055883` passed. The
+connected Android UI test remains unexecuted because the disposable Pixel 8 AVD
+stayed `offline` through its bounded startup window; this is recorded as an
+environment limitation rather than a product pass.
+
+Both iOS jobs compiled and passed all 18 unit tests on the first execution, but
+the old navigation UI assertion incorrectly expected Settings to remain
+unavailable after 2A. Commit `31b2474` corrected that regression test to verify
+the real signed-out private-circle Settings state while retaining truthful
+unavailable assertions for Safety and History. GitHub Actions run `48303090327`
+then passed the current-runtime and actual iOS 17.5 simulator jobs, including
+the UI suite and evidence uploads. Repository guardrails passed in runs
+`48300055900` and `48303090496`; backend CI passed in run `48300056043`. Manual
+VoiceOver speech, physical-device review, and the Android connected test remain
+unverified. No cloud resource, managed provider, paid service, trial, real
+identity, consent, location, notification, or safety behaviour was introduced.
 
 ### Phase 3 - Location foundation
 

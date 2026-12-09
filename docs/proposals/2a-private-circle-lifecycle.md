@@ -1,6 +1,6 @@
 # Feature 2A proposal - private circle lifecycle
 
-**Status:** Approved - implementation in progress
+**Status:** Complete
 **Date:** 2026-12-09  
 **Roadmap ID:** 2A
 
@@ -174,25 +174,30 @@ Approval confirms all of the following together:
    7B; and
 5. the five work packages above are the complete approved implementation scope.
 
-## Implementation evidence in progress
+## Close-out evidence
 
-The contract, Circles threat model, Flyway V4 schema, audit model, backend
-application service, Android client, and iOS client are implemented locally.
-The complete Docker-backed backend suite passes 30 tests with no failures,
-errors, or skips. Android unit tests, lint, debug APK, test APK, and release
-assembly pass. The disposable Pixel 8 AVD remained `offline` during its bounded
-startup window, so the new connected UI test has not yet executed. This is an
-environment limitation, not a product pass.
+The contract, Circles threat model, Flyway V4 schema, privacy-safe audit model,
+backend application service, Android client, and iOS client are complete. The
+Docker-backed backend suite passed 30 tests with no failures, errors, or skips,
+and backend GitHub Actions run `48300056043` passed. Android passed 11 unit
+tests, lint, debug and test APK assembly, and release assembly locally;
+Android GitHub Actions run `48300055883` also passed. The disposable Pixel 8
+AVD remained `offline` during its bounded startup window, so the connected UI
+test remains unexecuted and is an explicit environment limitation rather than
+a product pass.
 
-iOS model and SwiftUI coverage are implemented but cannot execute on this
-Windows workspace. The required current-runtime and iOS 17.5 simulator CI jobs
-remain the next verification gate. Final close-out evidence will replace this
-in-progress record only after those results and repository guardrails are known.
-
-The first current-runtime and iOS 17.5 CI executions compiled the app and
-passed all 18 unit tests, including both circle-model tests. Their shared UI
-suite then failed because the pre-2A navigation assertion still expected
-Settings to be unavailable. The assertion now verifies the real signed-out
+The first current-runtime and iOS 17.5 CI execution compiled the app and passed
+all 18 unit tests, including both circle-model tests. Its shared UI suite exposed
+a stale pre-2A assertion that still expected Settings to be unavailable. Commit
+`31b2474` corrected the regression test to verify the real signed-out
 private-circle Settings state while Safety and History retain their truthful
-unavailable checks; a rerun is required before close-out.
+unavailable assertions. GitHub Actions run `48303090327` then passed both the
+current-runtime and actual iOS 17.5 simulator jobs, including UI tests and
+evidence uploads.
+
+Repository guardrails passed in runs `48300055900` and `48303090496`. Manual
+VoiceOver speech, physical-device review, and the Android connected test remain
+unverified. No invitation, membership administration, consent, location,
+notification, provider, cloud resource, paid service, trial, or real-user data
+was introduced. Feature 2B remains unproposed and unapproved.
 
