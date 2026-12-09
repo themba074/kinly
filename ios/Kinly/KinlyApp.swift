@@ -5,6 +5,7 @@ import SwiftUI
 struct KinlyApp: App {
     @StateObject private var statusModel: BackendStatusModel
     @StateObject private var authModel: AuthModel
+    @StateObject private var circleModel: CircleModel
 
     init() {
         let client = URLSessionBackendStatusClient(
@@ -13,10 +14,10 @@ struct KinlyApp: App {
         _statusModel = StateObject(
             wrappedValue: BackendStatusModel(client: client)
         )
-        _authModel = StateObject(
-            wrappedValue: AuthModel(
-                repository: IOSAuthRepository(configuration: AuthConfiguration.from())
-            )
+        let authentication = IOSAuthRepository(configuration: AuthConfiguration.from())
+        _authModel = StateObject(wrappedValue: AuthModel(repository: authentication))
+        _circleModel = StateObject(
+            wrappedValue: CircleModel(service: IOSCircleRepository(authentication: authentication))
         )
     }
 
@@ -32,10 +33,10 @@ struct KinlyApp: App {
         if ProcessInfo.processInfo.arguments.contains("--kinly-ui-showcase") {
             DebugShowcaseView()
         } else {
-            KinlyRootView(statusModel: statusModel, authModel: authModel)
+            KinlyRootView(statusModel: statusModel, authModel: authModel, circleModel: circleModel)
         }
 #else
-        KinlyRootView(statusModel: statusModel, authModel: authModel)
+        KinlyRootView(statusModel: statusModel, authModel: authModel, circleModel: circleModel)
 #endif
     }
 }

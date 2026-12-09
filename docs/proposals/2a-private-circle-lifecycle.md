@@ -1,8 +1,10 @@
 # Feature 2A proposal - private circle lifecycle
 
-**Status:** Proposed - awaiting explicit feature approval  
+**Status:** Approved - implementation in progress
 **Date:** 2026-12-09  
 **Roadmap ID:** 2A
+
+The user approved this complete bounded proposal on 9 December 2026.
 
 ## User outcome and boundary
 
@@ -171,4 +173,19 @@ Approval confirms all of the following together:
    minimal tombstone and audit evidence, with restore/purge policy deferred to
    7B; and
 5. the five work packages above are the complete approved implementation scope.
+
+## Implementation evidence in progress
+
+The contract, Circles threat model, Flyway V4 schema, audit model, backend
+application service, Android client, and iOS client are implemented locally.
+The complete Docker-backed backend suite passes 30 tests with no failures,
+errors, or skips. Android unit tests, lint, debug APK, test APK, and release
+assembly pass. The disposable Pixel 8 AVD remained `offline` during its bounded
+startup window, so the new connected UI test has not yet executed. This is an
+environment limitation, not a product pass.
+
+iOS model and SwiftUI coverage are implemented but cannot execute on this
+Windows workspace. The required current-runtime and iOS 17.5 simulator CI jobs
+remain the next verification gate. Final close-out evidence will replace this
+in-progress record only after those results and repository guardrails are known.
 

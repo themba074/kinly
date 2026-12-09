@@ -21,12 +21,13 @@ enum PrimaryDestination: String, CaseIterable, Identifiable {
 struct KinlyRootView: View {
     @ObservedObject var statusModel: BackendStatusModel
     @ObservedObject var authModel: AuthModel
+    @ObservedObject var circleModel: CircleModel
     @State private var selection = PrimaryDestination.home
 
     var body: some View {
         TabView(selection: $selection) {
             NavigationStack {
-                HomeView(statusModel: statusModel, authModel: authModel)
+                HomeView(statusModel: statusModel, authModel: authModel, circleModel: circleModel)
                     .kinlyNavigationTitle()
             }
             .tabItem {
@@ -34,7 +35,7 @@ struct KinlyRootView: View {
             }
             .tag(PrimaryDestination.home)
 
-            ForEach(PrimaryDestination.allCases.filter { $0 != .home }) { destination in
+            ForEach(PrimaryDestination.allCases.filter { $0 != .home && $0 != .settings }) { destination in
                 NavigationStack {
                     UnavailableDestinationView(
                         title: destination.rawValue,
@@ -47,6 +48,15 @@ struct KinlyRootView: View {
                 }
                 .tag(destination)
             }
+
+            NavigationStack {
+                CircleManagementView(model: circleModel)
+                    .kinlyNavigationTitle()
+            }
+            .tabItem {
+                Label(PrimaryDestination.settings.rawValue, systemImage: PrimaryDestination.settings.symbol)
+            }
+            .tag(PrimaryDestination.settings)
         }
         .tint(.kinlyOcean700)
     }
@@ -55,6 +65,7 @@ struct KinlyRootView: View {
 private struct HomeView: View {
     @ObservedObject var statusModel: BackendStatusModel
     @ObservedObject var authModel: AuthModel
+    @ObservedObject var circleModel: CircleModel
 
     var body: some View {
         ScrollView {
@@ -90,13 +101,17 @@ private struct HomeView: View {
 
                 AuthStatusCard(authModel: authModel)
 
+                if case .signedIn = authModel.state {
+                    CircleContextCard(model: circleModel)
+                }
+
                 BackendStatusCard(statusModel: statusModel)
 
                 Divider()
                     .overlay(Color.kinlyBorder)
 
                 Text(
-                    "Signing in does not join a circle or start location sharing. Member, location, notification, and safety features are not available in this build."
+                    "Joining or selecting a circle does not start location sharing. Location, notification, and safety features are not available in this build."
                 )
                 .font(.subheadline)
                 .foregroundStyle(Color.kinlyInk600)
@@ -109,7 +124,209 @@ private struct HomeView: View {
         .task {
             await statusModel.refresh()
             await authModel.restore()
+            if case .signedIn = authModel.state { await circleModel.refresh() }
         }
+        .onChange(of: authModel.state) { _, state in
+            if case .signedIn = state {
+                Task { await circleModel.refresh() }
+            } else {
+                circleModel.clear()
+            }
+        }
+    }
+}
+
+struct CircleContextCard: View {
+    @ObservedObject var model: CircleModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Circle context")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Color.kinlyOcean900)
+            content
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.kinlySky100)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 20).stroke(Color.kinlyBorder, lineWidth: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Current circle context")
+        .accessibilityValue(accessibilityValue)
+        .accessibilityIdentifier("circle_context_card")
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.state {
+        case .signedOut: Text("Sign in to use private circles.").foregroundStyle(Color.kinlyInk600)
+        case .loading: ProgressView("Loading circles")
+        case .empty: Text("No circles yet. Create one from Settings.").foregroundStyle(Color.kinlyInk600)
+        case let .ready(circles, selectedID):
+            Button(selectedID == nil ? "All circles · selected" : "All circles") { model.select(nil) }
+                .buttonStyle(.borderedProminent).tint(.kinlyOcean700).frame(minHeight: 44)
+            ForEach(circles) { circle in
+                Button(selectedID == circle.id ? "\(circle.name) · selected" : circle.name) {
+                    model.select(circle.id)
+                }
+                .buttonStyle(.bordered).tint(.kinlyOcean700).frame(minHeight: 44)
+            }
+        case .offline: retry("Circles are unavailable while offline.")
+        case .unavailable: retry("Circles are temporarily unavailable.")
+        case .sessionEnded: Text("Your session ended. Sign in again.").foregroundStyle(Color.kinlyDanger600)
+        case let .invalid(message): retry(message)
+        }
+    }
+
+    @ViewBuilder private func retry(_ message: String) -> some View {
+        Text(message).foregroundStyle(Color.kinlyInk600)
+        Button("Retry circles") { Task { await model.refresh() } }
+            .buttonStyle(.borderedProminent).tint(.kinlyOcean700).frame(minHeight: 44)
+    }
+
+    private var accessibilityValue: String {
+        switch model.state {
+        case let .ready(circles, selectedID): circles.first(where: { $0.id == selectedID })?.name ?? "All circles"
+        case .empty: "No circles"
+        case .loading: "Loading circles"
+        case .offline: "Circles unavailable offline"
+        case .unavailable: "Circles unavailable"
+        case .sessionEnded: "Session ended"
+        case let .invalid(message): message
+        case .signedOut: "Signed out"
+        }
+    }
+}
+
+struct CircleManagementView: View {
+    @ObservedObject var model: CircleModel
+    @State private var newName = ""
+    @State private var pendingAction: CircleSummary?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Private circles")
+                    .font(.title.bold()).foregroundStyle(Color.kinlyOcean900)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Membership does not enable location sharing.")
+                    .foregroundStyle(Color.kinlyInk600)
+                TextField("Circle name", text: $newName)
+                    .textFieldStyle(.roundedBorder)
+                    .onChange(of: newName) { _, value in if value.count > 80 { newName = String(value.prefix(80)) } }
+                    .accessibilityHint("Up to 80 characters")
+                Text("\(newName.count) of 80 characters")
+                    .font(.caption).foregroundStyle(Color.kinlyInk600)
+                Button("Create private circle") {
+                    let name = newName
+                    newName = ""
+                    Task { await model.create(name) }
+                }
+                .buttonStyle(.borderedProminent).tint(.kinlyOcean700)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                stateContent
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Color.kinlySky50)
+        .confirmationDialog(
+            pendingAction?.role == .owner ? "Delete circle?" : "Leave circle?",
+            isPresented: Binding(
+                get: { pendingAction != nil },
+                set: { if !$0 { pendingAction = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let circle = pendingAction {
+                Button(circle.role == .owner ? "Delete circle" : "Leave circle", role: .destructive) {
+                    pendingAction = nil
+                    Task {
+                        if circle.role == .owner { await model.delete(circle) }
+                        else { await model.leave(circle) }
+                    }
+                }
+                Button("Cancel", role: .cancel) { pendingAction = nil }
+            }
+        } message: {
+            if pendingAction?.role == .owner {
+                Text("Everyone will immediately lose access to this circle. This does not delete personal account data.")
+            } else {
+                Text("You will immediately lose access to this circle.")
+            }
+        }
+    }
+
+    @ViewBuilder private var stateContent: some View {
+        switch model.state {
+        case .signedOut: Text("Sign in to manage private circles.").foregroundStyle(Color.kinlyInk600)
+        case .loading: ProgressView("Loading circles")
+        case .empty: Text("No circles yet.").foregroundStyle(Color.kinlyInk600)
+        case let .ready(circles, selectedID):
+            ForEach(circles) { circle in
+                CircleManagementCard(
+                    circle: circle,
+                    selected: selectedID == circle.id,
+                    model: model,
+                    destructiveAction: { pendingAction = circle }
+                )
+            }
+        case .offline: retry("Circles are unavailable while offline.")
+        case .unavailable: retry("Circles are temporarily unavailable.")
+        case .sessionEnded: Text("Your session ended. Sign in again.").foregroundStyle(Color.kinlyDanger600)
+        case let .invalid(message): retry(message)
+        }
+    }
+
+    @ViewBuilder private func retry(_ message: String) -> some View {
+        Text(message).foregroundStyle(Color.kinlyInk600)
+        Button("Retry circles") { Task { await model.refresh() } }
+            .buttonStyle(.borderedProminent).tint(.kinlyOcean700).frame(minHeight: 44)
+    }
+}
+
+private struct CircleManagementCard: View {
+    let circle: CircleSummary
+    let selected: Bool
+    @ObservedObject var model: CircleModel
+    let destructiveAction: () -> Void
+    @State private var name: String
+
+    init(circle: CircleSummary, selected: Bool, model: CircleModel, destructiveAction: @escaping () -> Void) {
+        self.circle = circle
+        self.selected = selected
+        self.model = model
+        self.destructiveAction = destructiveAction
+        _name = State(initialValue: circle.name)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(circle.role.label).font(.subheadline).foregroundStyle(Color.kinlyInk600)
+            if circle.role == .owner {
+                TextField("Circle name", text: $name).textFieldStyle(.roundedBorder)
+                    .onChange(of: name) { _, value in if value.count > 80 { name = String(value.prefix(80)) } }
+                Button("Save name") { Task { await model.rename(circle, to: name) } }
+                    .buttonStyle(.bordered).tint(.kinlyOcean700).frame(minHeight: 44)
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines) == circle.name || name.isEmpty)
+            } else {
+                Text(circle.name).font(.title3.weight(.semibold)).foregroundStyle(Color.kinlyOcean900)
+            }
+            Button(selected ? "Selected circle" : "Select circle") { model.select(circle.id) }
+                .buttonStyle(.borderedProminent).tint(.kinlyOcean700).frame(minHeight: 44)
+            Button(circle.role == .owner ? "Delete circle" : "Leave circle", role: .destructive) {
+                destructiveAction()
+            }
+            .frame(minHeight: 44)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay { RoundedRectangle(cornerRadius: 16).stroke(Color.kinlyBorder, lineWidth: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(circle.name), \(circle.role.label)")
     }
 }
 

@@ -273,9 +273,10 @@ only in the header of `docs/FEATURE_ROADMAP.md`. Managed-provider verification
 remains gated by ADR 0002.
 The four-tab Ocean Sky iOS foundation passed its current and iOS 17.5 simulator
 CI checks. Interactive VoiceOver and physical-device review remain unverified.
-No cloud deployment or real identity, circle, consent, location, notification,
-or safety feature exists. The backend identity behavior uses synthetic local
-tests and fails closed without provider configuration.
+No cloud deployment or real identity, consent, location, notification, or
+safety feature exists. Feature 2A's local synthetic private-circle lifecycle is
+in final platform verification. The backend identity behavior uses synthetic
+local tests and fails closed without provider configuration.
 
 `docs/FEATURE_ROADMAP.md` is the single delivery plan. Keep only one feature in
 progress. Its header is the authoritative source for the current package and

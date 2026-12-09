@@ -2,6 +2,7 @@ package com.kinly.app.auth
 
 import android.content.Context
 import android.content.Intent
+import com.kinly.app.circles.AccessTokenProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -19,7 +20,7 @@ import kotlin.coroutines.resume
 class AppAuthRepository(
     context: Context,
     private val config: AuthConfig,
-) : AuthRepository, AutoCloseable {
+) : AuthRepository, AccessTokenProvider, AutoCloseable {
     private val service = if (config.isReady) AuthorizationService(context.applicationContext) else null
     private val sessions = KeystoreSessionStore(context.applicationContext)
     private var pendingRequest: AuthorizationRequest? = null
@@ -87,6 +88,10 @@ class AppAuthRepository(
         pendingRequest = null
         sessions.clear()
     }
+
+    override fun accessToken(): String? = sessions.load()
+        ?.takeIf { it.expiresAtMillis > System.currentTimeMillis() + 30_000 }
+        ?.accessToken
 
     override fun close() {
         service?.dispose()

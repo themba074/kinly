@@ -15,6 +15,14 @@ cleared and Home shows an accessible “Session revoked” state with an honest
 sign-in-again action. Device inventory and revocation authorization remain
 server-owned; no real push token or notification provider is configured.
 
+Feature 2A adds the authenticated local private-circle lifecycle while keeping
+the four-tab shell. Home defaults to `All circles` and can select an in-memory
+circle context. Settings creates, renames, selects, leaves, and deletes through
+the versioned backend contract with native destructive confirmation. Loading,
+empty, offline, unavailable, stale membership, and ended-session states are
+truthful and accessible. Circle membership does not enable location sharing;
+no circle list or selection is persisted to disk.
+
 ## Build and test
 
 The project requires macOS with stable Xcode. From the repository root:

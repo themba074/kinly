@@ -3,8 +3,9 @@
 This is the Java/Spring Boot foundation for Kinly's modular monolith. The
 current local synthetic slice includes authenticated `GET /api/v1/me` and
 `/api/v1/devices` registration, bounded listing, and owned-device revocation.
-Managed sign-in and push providers have not been configured or verified, and
-there is no real-user account, circle, consent, location, or notification
+It also includes the local Feature 2A private-circle lifecycle under
+`/api/v1/circles`. Managed sign-in and push providers have not been configured
+or verified, and there is no real-user, consent, location, or notification
 feature.
 
 ## Prerequisites
@@ -49,6 +50,17 @@ the same not-found error. Installation IDs, session keys, and opaque push-token
 references are server-side values and are never returned by the bounded view.
 Revoked sessions fail future authenticated reads.
 
+`POST /api/v1/circles` creates an owner-scoped private circle idempotently from
+a client request UUID. `GET /api/v1/circles` lists at most 50 active
+memberships for the authenticated account. Owners can rename or delete their
+circle; non-owners can leave their own membership. Owners cannot leave before
+the separately planned ownership-transfer behavior. Unknown and unauthorised
+circle IDs return the same not-found response. Delete removes active access and
+the mutable name in one transaction while retaining a minimal tombstone and
+privacy-safe audit evidence. Circle names, account emails, tokens, and request
+bodies are not written to audit records or safe errors. Selection is client UI
+state and never backend authorization.
+
 The following settings are for a separately approved provider configuration:
 
 - `KINLY_IDENTITY_ISSUER`: exact HTTPS issuer;
@@ -60,6 +72,11 @@ The endpoint uses a 60-request-per-minute limit by remote address in Redis.
 It returns `503` if rate-limit state cannot be checked. A future deployment
 must set its trusted proxy boundary before treating the remote address as the
 public client address.
+
+Circle mutations use a separate 30-request-per-minute Redis limit keyed by a
+digest of the connection and credential context. Mutations fail closed with a
+safe `503` when the limit state is unavailable; raw credentials never enter
+the key or response.
 
 The credentials in `compose.yaml` are fixed local-development values, not
 production secrets. Production configuration must use AWS Secrets Manager or

@@ -32,6 +32,7 @@ android {
             buildConfigField("String", "AUTH_TOKEN_URL", quoted(authProperty("KINLY_AUTH_TOKEN_URL")))
             buildConfigField("String", "AUTH_CLIENT_ID", quoted(authProperty("KINLY_AUTH_CLIENT_ID")))
             buildConfigField("String", "AUTH_ME_URL", quoted("http://10.0.2.2:8080/api/v1/me"))
+            buildConfigField("String", "CIRCLES_URL", quoted("http://10.0.2.2:8080/api/v1/circles"))
             buildConfigField(
                 "String",
                 "BACKEND_READINESS_URL",
@@ -39,7 +40,7 @@ android {
             )
         }
         release {
-            listOf("AUTH_ISSUER", "AUTH_AUTHORIZE_URL", "AUTH_TOKEN_URL", "AUTH_CLIENT_ID", "AUTH_ME_URL")
+            listOf("AUTH_ISSUER", "AUTH_AUTHORIZE_URL", "AUTH_TOKEN_URL", "AUTH_CLIENT_ID", "AUTH_ME_URL", "CIRCLES_URL")
                 .forEach { field -> buildConfigField("String", field, quoted("")) }
             isMinifyEnabled = false
             buildConfigField(

@@ -114,6 +114,14 @@ device inventory and revocation rules; this local client does not register a
 real push token or send notifications. Sign-in does not join a circle, request
 location permission, collect location, or implement safety behaviour.
 
+Feature 2A adds authenticated local private circles. Home provides an `All
+circles` default and optional in-memory circle context; Settings creates,
+renames, selects, leaves, and deletes through the versioned backend contract.
+Owner-only and destructive actions are labelled and confirmed, and the UI
+states cover loading, empty, offline, unavailable, stale membership, and ended
+session. Circle membership does not enable location sharing. Circle lists and
+selection are not persisted to disk, and logout clears the in-memory state.
+
 The provider settings are supplied only as Gradle properties for an approved
 environment:
 

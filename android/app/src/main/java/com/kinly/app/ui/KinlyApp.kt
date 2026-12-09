@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,11 +37,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +64,10 @@ import com.kinly.app.presentation.BackendStatusUiState
 import com.kinly.app.presentation.BackendStatusViewModel
 import com.kinly.app.presentation.AuthUiState
 import com.kinly.app.presentation.AuthViewModel
+import com.kinly.app.presentation.CircleUiState
+import com.kinly.app.presentation.CircleViewModel
+import com.kinly.app.circles.CircleRole
+import com.kinly.app.circles.CircleSummary
 import com.kinly.app.ui.theme.Border
 import com.kinly.app.ui.theme.Danger100
 import com.kinly.app.ui.theme.Danger600
@@ -82,10 +90,15 @@ internal enum class Destination(val label: String, val icon: ImageVector) {
 fun KinlyApp(
     viewModel: BackendStatusViewModel,
     authViewModel: AuthViewModel,
+    circleViewModel: CircleViewModel,
     onSignIn: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val authState by authViewModel.state.collectAsStateWithLifecycle()
+    val circleState by circleViewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(authState) {
+        if (authState is AuthUiState.SignedIn) circleViewModel.refresh() else circleViewModel.clear()
+    }
     KinlyShell(
         state = state,
         onRetry = viewModel::refresh,
@@ -93,6 +106,13 @@ fun KinlyApp(
         onSignIn = onSignIn,
         onSignOut = authViewModel::signOut,
         onAuthRetry = authViewModel::refresh,
+        circleState = circleState,
+        onCircleRetry = circleViewModel::refresh,
+        onCircleSelect = circleViewModel::select,
+        onCircleCreate = circleViewModel::create,
+        onCircleRename = circleViewModel::rename,
+        onCircleLeave = circleViewModel::leave,
+        onCircleDelete = circleViewModel::delete,
     )
 }
 
@@ -104,6 +124,13 @@ fun KinlyShell(
     onSignIn: () -> Unit = {},
     onSignOut: () -> Unit = {},
     onAuthRetry: () -> Unit = {},
+    circleState: CircleUiState = CircleUiState.SignedOut,
+    onCircleRetry: () -> Unit = {},
+    onCircleSelect: (java.util.UUID?) -> Unit = {},
+    onCircleCreate: (String) -> Unit = {},
+    onCircleRename: (java.util.UUID, String) -> Unit = { _, _ -> },
+    onCircleLeave: (java.util.UUID) -> Unit = {},
+    onCircleDelete: (java.util.UUID) -> Unit = {},
 ) {
     var destination by remember { mutableStateOf(Destination.Home) }
 
@@ -130,6 +157,19 @@ fun KinlyShell(
                     onSignIn = onSignIn,
                     onSignOut = onSignOut,
                     onAuthRetry = onAuthRetry,
+                    circleState = circleState,
+                    onCircleRetry = onCircleRetry,
+                    onCircleSelect = onCircleSelect,
+                )
+            } else if (destination == Destination.Settings) {
+                CircleManagementScreen(
+                    state = circleState,
+                    onRetry = onCircleRetry,
+                    onCreate = onCircleCreate,
+                    onRename = onCircleRename,
+                    onSelect = onCircleSelect,
+                    onLeave = onCircleLeave,
+                    onDelete = onCircleDelete,
                 )
             } else {
                 UnavailableDestination(destination = destination)
@@ -171,6 +211,9 @@ private fun HomeContent(
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onAuthRetry: () -> Unit,
+    circleState: CircleUiState,
+    onCircleRetry: () -> Unit,
+    onCircleSelect: (java.util.UUID?) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -200,14 +243,182 @@ private fun HomeContent(
             onSignOut = onSignOut,
             onRetry = onAuthRetry,
         )
+        if (authState is AuthUiState.SignedIn) {
+            CircleContextCard(circleState, onCircleRetry, onCircleSelect)
+        }
 
         HorizontalDivider(color = Border)
 
         Text(
-            text = "Signing in does not join a circle or start location sharing. Member, location, notification, and safety features are not available in this build.",
+            text = "Joining or selecting a circle does not start location sharing. Location, notification, and safety features are not available in this build.",
             style = MaterialTheme.typography.bodyMedium,
             color = Ink600,
         )
+    }
+}
+
+@Composable
+internal fun CircleContextCard(
+    state: CircleUiState,
+    onRetry: () -> Unit,
+    onSelect: (java.util.UUID?) -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().semantics {
+            contentDescription = "Current circle context"
+            stateDescription = when (state) {
+                is CircleUiState.Ready -> state.circles.firstOrNull { it.id == state.selectedId }?.name
+                    ?: "All circles"
+                CircleUiState.Empty -> "No circles"
+                CircleUiState.Loading -> "Loading circles"
+                CircleUiState.Offline -> "Circles unavailable offline"
+                CircleUiState.Unavailable -> "Circles unavailable"
+                CircleUiState.SessionEnded -> "Session ended"
+                is CircleUiState.Invalid -> state.message
+                CircleUiState.SignedOut -> "Signed out"
+            }
+        },
+        colors = CardDefaults.cardColors(containerColor = Sky100),
+        border = BorderStroke(1.dp, Border),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Circle context", style = MaterialTheme.typography.titleLarge, color = Ocean900)
+            when (state) {
+                CircleUiState.Loading -> Text("Loading circles", color = Ink600)
+                CircleUiState.Empty -> Text("No circles yet. Create one from Settings.", color = Ink600)
+                is CircleUiState.Ready -> {
+                    Button(onClick = { onSelect(null) }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                        Text(if (state.selectedId == null) "All circles · selected" else "All circles")
+                    }
+                    state.circles.forEach { circle ->
+                        Button(
+                            onClick = { onSelect(circle.id) },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            Text(if (state.selectedId == circle.id) "${circle.name} · selected" else circle.name)
+                        }
+                    }
+                }
+                CircleUiState.Offline -> CircleRetry("Circles are unavailable while offline.", onRetry)
+                CircleUiState.Unavailable -> CircleRetry("Circles are temporarily unavailable.", onRetry)
+                CircleUiState.SessionEnded -> Text("Your session ended. Sign in again.", color = Danger600)
+                is CircleUiState.Invalid -> CircleRetry(state.message, onRetry)
+                CircleUiState.SignedOut -> Text("Sign in to use private circles.", color = Ink600)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CircleRetry(message: String, onRetry: () -> Unit) {
+    Text(message, color = Ink600)
+    Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Retry circles") }
+}
+
+@Composable
+internal fun CircleManagementScreen(
+    state: CircleUiState,
+    onRetry: () -> Unit,
+    onCreate: (String) -> Unit,
+    onRename: (java.util.UUID, String) -> Unit,
+    onSelect: (java.util.UUID?) -> Unit,
+    onLeave: (java.util.UUID) -> Unit,
+    onDelete: (java.util.UUID) -> Unit,
+) {
+    var newName by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf<CircleSummary?>(null) }
+    confirmation?.let { circle ->
+        val deleting = circle.role == CircleRole.OWNER
+        AlertDialog(
+            onDismissRequest = { confirmation = null },
+            title = { Text(if (deleting) "Delete circle?" else "Leave circle?") },
+            text = { Text(if (deleting) "Everyone will immediately lose access to this circle. This does not delete personal account data." else "You will immediately lose access to this circle.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (deleting) onDelete(circle.id) else onLeave(circle.id)
+                    confirmation = null
+                }) { Text(if (deleting) "Delete circle" else "Leave circle", color = Danger600) }
+            },
+            dismissButton = { TextButton(onClick = { confirmation = null }) { Text("Cancel") } },
+        )
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("Private circles", style = MaterialTheme.typography.headlineMedium, color = Ocean900, fontWeight = FontWeight.Bold)
+        Text("Membership does not enable location sharing.", color = Ink600)
+        OutlinedTextField(
+            value = newName,
+            onValueChange = { if (it.length <= 80) newName = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Circle name") },
+            supportingText = { Text("${newName.length} of 80 characters") },
+            singleLine = true,
+        )
+        Button(
+            onClick = { onCreate(newName); newName = "" },
+            enabled = newName.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) { Text("Create private circle") }
+        when (state) {
+            CircleUiState.Loading -> CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading circles" })
+            CircleUiState.Empty -> Text("No circles yet.", color = Ink600)
+            is CircleUiState.Ready -> state.circles.forEach { circle ->
+                CircleManagementCard(circle, state.selectedId == circle.id, onRename, onSelect) {
+                    confirmation = circle
+                }
+            }
+            CircleUiState.Offline -> CircleRetry("Circles are unavailable while offline.", onRetry)
+            CircleUiState.Unavailable -> CircleRetry("Circles are temporarily unavailable.", onRetry)
+            CircleUiState.SessionEnded -> Text("Your session ended. Sign in again.", color = Danger600)
+            is CircleUiState.Invalid -> CircleRetry(state.message, onRetry)
+            CircleUiState.SignedOut -> Text("Sign in to manage private circles.", color = Ink600)
+        }
+    }
+}
+
+@Composable
+private fun CircleManagementCard(
+    circle: CircleSummary,
+    selected: Boolean,
+    onRename: (java.util.UUID, String) -> Unit,
+    onSelect: (java.util.UUID?) -> Unit,
+    onDestructiveAction: () -> Unit,
+) {
+    var name by remember(circle.id, circle.name) { mutableStateOf(circle.name) }
+    Card(
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${circle.name}, ${circle.role.name.lowercase()}" },
+        border = BorderStroke(1.dp, Border),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(circle.role.name.lowercase().replaceFirstChar(Char::uppercase), color = Ink600)
+            if (circle.role == CircleRole.OWNER) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { if (it.length <= 80) name = it },
+                    label = { Text("Circle name") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                Button(
+                    onClick = { onRename(circle.id, name) },
+                    enabled = name.isNotBlank() && name.trim() != circle.name,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) { Text("Save name") }
+            } else {
+                Text(circle.name, style = MaterialTheme.typography.titleLarge, color = Ocean900)
+            }
+            Button(onClick = { onSelect(circle.id) }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text(if (selected) "Selected circle" else "Select circle")
+            }
+            TextButton(onClick = onDestructiveAction, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text(if (circle.role == CircleRole.OWNER) "Delete circle" else "Leave circle", color = Danger600)
+            }
+        }
     }
 }
 

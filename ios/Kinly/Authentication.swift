@@ -288,6 +288,13 @@ final class IOSAuthRepository: NSObject, ASWebAuthenticationPresentationContextP
         sessions.clear()
     }
 
+    func accessToken() -> String? {
+        guard let session = sessions.load(), session.expiresAt > Date().addingTimeInterval(30) else {
+            return nil
+        }
+        return session.accessToken
+    }
+
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
@@ -416,5 +423,299 @@ final class AuthModel: ObservableObject {
     func logout() {
         repository.logout()
         state = .signedOut
+    }
+}
+
+enum CircleRole: String, Codable, Equatable, Sendable {
+    case owner = "OWNER"
+    case administrator = "ADMINISTRATOR"
+    case member = "MEMBER"
+
+    var label: String {
+        switch self {
+        case .owner: "Owner"
+        case .administrator: "Administrator"
+        case .member: "Member"
+        }
+    }
+}
+
+struct CircleSummary: Codable, Equatable, Identifiable, Sendable {
+    let id: UUID
+    let name: String
+    let role: CircleRole
+}
+
+enum CircleServiceResult<T: Sendable>: Sendable {
+    case success(T)
+    case signedOut
+    case sessionEnded
+    case offline
+    case unavailable
+    case invalid
+    case notFound
+    case ownerCannotLeave
+}
+
+@MainActor
+protocol CircleServing {
+    func list() async -> CircleServiceResult<[CircleSummary]>
+    func create(name: String, requestID: UUID) async -> CircleServiceResult<CircleSummary>
+    func rename(id: UUID, name: String) async -> CircleServiceResult<CircleSummary>
+    func leave(id: UUID) async -> CircleServiceResult<Void>
+    func delete(id: UUID) async -> CircleServiceResult<Void>
+}
+
+@MainActor
+final class IOSCircleRepository: CircleServing {
+    private struct CreateRequest: Encodable { let requestId: UUID; let name: String }
+    private struct RenameRequest: Encodable { let name: String }
+    private enum Response {
+        case value(Data)
+        case empty
+        case signedOut
+        case sessionEnded
+        case offline
+        case unavailable
+        case invalid(String)
+        case notFound
+    }
+
+    private let baseURL: URL
+    private unowned let authentication: IOSAuthRepository
+    private let session: URLSession
+
+    init(authentication: IOSAuthRepository, session: URLSession = .shared) {
+        self.authentication = authentication
+        self.session = session
+        self.baseURL = authentication.configuration.profileURL
+            .deletingLastPathComponent().appendingPathComponent("circles")
+    }
+
+    func list() async -> CircleServiceResult<[CircleSummary]> {
+        switch await request(method: "GET") {
+        case let .value(data):
+            guard let circles = try? JSONDecoder().decode([CircleSummary].self, from: data),
+                  circles.count <= 50,
+                  circles.allSatisfy({ Self.validName($0.name) }) else { return .unavailable }
+            return .success(circles)
+        case let response: return failure(response)
+        }
+    }
+
+    func create(name: String, requestID: UUID) async -> CircleServiceResult<CircleSummary> {
+        await circle(method: "POST", body: CreateRequest(requestId: requestID, name: name))
+    }
+
+    func rename(id: UUID, name: String) async -> CircleServiceResult<CircleSummary> {
+        await circle(method: "PATCH", path: id.uuidString, body: RenameRequest(name: name))
+    }
+
+    func leave(id: UUID) async -> CircleServiceResult<Void> {
+        await command(path: "\(id.uuidString)/members/me")
+    }
+
+    func delete(id: UUID) async -> CircleServiceResult<Void> {
+        await command(path: id.uuidString)
+    }
+
+    private func circle<Request: Encodable>(
+        method: String,
+        path: String = "",
+        body: Request
+    ) async -> CircleServiceResult<CircleSummary> {
+        switch await request(method: method, path: path, body: body) {
+        case let .value(data):
+            guard let circle = try? JSONDecoder().decode(CircleSummary.self, from: data),
+                  Self.validName(circle.name) else { return .unavailable }
+            return .success(circle)
+        case let response: return failure(response)
+        }
+    }
+
+    private func command(path: String) async -> CircleServiceResult<Void> {
+        switch await request(method: "DELETE", path: path) {
+        case .empty: return .success(())
+        case let response: return failure(response)
+        }
+    }
+
+    private func request<Request: Encodable>(
+        method: String,
+        path: String = "",
+        body: Request?
+    ) async -> Response {
+        guard let token = authentication.accessToken() else { return .signedOut }
+        let url = path.isEmpty ? baseURL : URL(string: "\(baseURL.absoluteString)/\(path)")!
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = 3
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.httpBody = try? JSONEncoder().encode(body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        do {
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse else { return .unavailable }
+            switch http.statusCode {
+            case 200, 201: return data.count <= 65_536 ? .value(data) : .unavailable
+            case 204: return .empty
+            case 400:
+                let code = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["code"] as? String
+                return .invalid(code ?? "")
+            case 401: return .sessionEnded
+            case 404: return .notFound
+            case 409: return .invalid("")
+            default: return .unavailable
+            }
+        } catch let error as URLError where error.code == .notConnectedToInternet || error.code == .timedOut {
+            return .offline
+        } catch {
+            return .unavailable
+        }
+    }
+
+    private func request(method: String, path: String = "") async -> Response {
+        await request(method: method, path: path, body: Optional<String>.none)
+    }
+
+    private func failure<T: Sendable>(_ response: Response) -> CircleServiceResult<T> {
+        switch response {
+        case .signedOut: .signedOut
+        case .sessionEnded: .sessionEnded
+        case .offline: .offline
+        case .notFound: .notFound
+        case let .invalid(code) where code == "OWNER_MUST_DELETE_OR_TRANSFER": .ownerCannotLeave
+        case .invalid: .invalid
+        case .unavailable, .value, .empty: .unavailable
+        }
+    }
+
+    private static func validName(_ name: String) -> Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && name.count <= 80
+            && name.unicodeScalars.allSatisfy { !CharacterSet.controlCharacters.contains($0) }
+    }
+}
+
+@MainActor
+final class CircleModel: ObservableObject {
+    enum State: Equatable {
+        case signedOut
+        case loading
+        case empty
+        case ready([CircleSummary], selectedID: UUID?)
+        case offline
+        case unavailable
+        case sessionEnded
+        case invalid(String)
+    }
+
+    @Published private(set) var state: State = .signedOut
+    private let service: CircleServing
+    private var selectedID: UUID?
+    private var pendingCreateID: UUID?
+
+    init(service: CircleServing) {
+        self.service = service
+    }
+
+    func refresh() async {
+        state = .loading
+        apply(await service.list())
+    }
+
+    func select(_ id: UUID?) {
+        selectedID = id
+        guard case let .ready(circles, _) = state else { return }
+        state = .ready(circles, selectedID: id.flatMap { value in
+            circles.contains(where: { $0.id == value }) ? value : nil
+        })
+    }
+
+    func create(_ name: String) async {
+        guard let name = valid(name) else {
+            state = .invalid("Enter a circle name using 1 to 80 characters.")
+            return
+        }
+        let requestID = pendingCreateID ?? UUID()
+        pendingCreateID = requestID
+        switch await service.create(name: name, requestID: requestID) {
+        case let .success(circle):
+            pendingCreateID = nil
+            selectedID = circle.id
+            apply(await service.list())
+        case let result: applyFailure(result)
+        }
+    }
+
+    func rename(_ circle: CircleSummary, to name: String) async {
+        guard let name = valid(name) else {
+            state = .invalid("Enter a circle name using 1 to 80 characters.")
+            return
+        }
+        switch await service.rename(id: circle.id, name: name) {
+        case .success: apply(await service.list())
+        case let result: applyFailure(result)
+        }
+    }
+
+    func leave(_ circle: CircleSummary) async { await mutate(circle, deleting: false) }
+    func delete(_ circle: CircleSummary) async { await mutate(circle, deleting: true) }
+
+    func clear() {
+        selectedID = nil
+        pendingCreateID = nil
+        state = .signedOut
+    }
+
+    private func mutate(_ circle: CircleSummary, deleting: Bool) async {
+        let result: CircleServiceResult<Void>
+        if deleting {
+            result = await service.delete(id: circle.id)
+        } else {
+            result = await service.leave(id: circle.id)
+        }
+        switch result {
+        case .success:
+            if selectedID == circle.id { selectedID = nil }
+            apply(await service.list())
+        case let failure: applyFailure(failure)
+        }
+    }
+
+    private func apply(_ result: CircleServiceResult<[CircleSummary]>) {
+        switch result {
+        case let .success(circles):
+            selectedID = selectedID.flatMap { id in circles.contains(where: { $0.id == id }) ? id : nil }
+            state = circles.isEmpty ? .empty : .ready(circles, selectedID: selectedID)
+        case let failure: applyFailure(failure)
+        }
+    }
+
+    private func applyFailure<T>(_ result: CircleServiceResult<T>) {
+        switch result {
+        case .signedOut: state = .signedOut
+        case .sessionEnded: state = .sessionEnded
+        case .offline: state = .offline
+        case .unavailable: state = .unavailable
+        case .invalid: state = .invalid("Circle details were not accepted.")
+        case .notFound: state = .invalid("That circle is no longer available.")
+        case .ownerCannotLeave:
+            state = .invalid("An owner must delete the circle or transfer ownership before leaving.")
+        case .success: break
+        }
+    }
+
+    private func valid(_ candidate: String) -> String? {
+        let value = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty, value.count <= 80,
+              value.unicodeScalars.allSatisfy({ !CharacterSet.controlCharacters.contains($0) }) else {
+            return nil
+        }
+        return value
     }
 }

@@ -71,12 +71,17 @@ class FoundationIntegrationTest {
                 Integer.class);
 
         assertThat(postgisExtensionCount).isEqualTo(1);
-        assertThat(migrationCount).isEqualTo(3);
+        assertThat(migrationCount).isEqualTo(4);
         Integer identityTableCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.tables "
                         + "WHERE table_schema = 'public' AND table_name = 'identity_account'",
                 Integer.class);
         assertThat(identityTableCount).isEqualTo(1);
+        Integer circleTableCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.tables "
+                        + "WHERE table_schema = 'public' AND table_name = 'kinly_circle'",
+                Integer.class);
+        assertThat(circleTableCount).isEqualTo(1);
         assertThat(healthEndpoint.health().getStatus()).isEqualTo(Status.UP);
     }
 

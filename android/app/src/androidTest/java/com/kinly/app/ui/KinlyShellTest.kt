@@ -9,8 +9,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.kinly.app.presentation.BackendStatusUiState
 import com.kinly.app.presentation.AuthUiState
+import com.kinly.app.presentation.CircleUiState
+import com.kinly.app.circles.CircleRole
+import com.kinly.app.circles.CircleSummary
 import com.kinly.app.ui.theme.KinlyTheme
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -28,7 +32,7 @@ class KinlyShellTest {
 
         composeRule.onNodeWithContentDescription("Kinly service status").assertIsDisplayed()
         composeRule.onNodeWithText("Available").assertIsDisplayed()
-        composeRule.onNodeWithText("Signing in does not join a circle or start location sharing. Member, location, notification, and safety features are not available in this build.")
+        composeRule.onNodeWithText("Joining or selecting a circle does not start location sharing. Location, notification, and safety features are not available in this build.")
             .performScrollTo()
             .assertIsDisplayed()
     }
@@ -110,5 +114,36 @@ class KinlyShellTest {
         composeRule.onNodeWithContentDescription("Kinly sign-in status").assertIsDisplayed()
         composeRule.onNodeWithText("Session revoked").assertIsDisplayed()
         composeRule.onNodeWithText("Sign in").assertIsEnabled()
+    }
+
+    @Test
+    fun privateCircleCanBeSelectedAndDeleteRequiresConfirmation() {
+        val circle = CircleSummary(java.util.UUID.randomUUID(), "Family care", CircleRole.OWNER)
+        var selected: java.util.UUID? = null
+        var deleted: java.util.UUID? = null
+        composeRule.setContent {
+            KinlyTheme {
+                KinlyShell(
+                    state = BackendStatusUiState.Available,
+                    onRetry = {},
+                    authState = AuthUiState.SignedIn("Adult"),
+                    circleState = CircleUiState.Ready(listOf(circle), null),
+                    onCircleSelect = { selected = it },
+                    onCircleDelete = { deleted = it },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Membership does not enable location sharing.").assertIsDisplayed()
+        composeRule.onNodeWithText("Select circle").performScrollTo().performClick()
+        assertEquals(circle.id, selected)
+        composeRule.onNodeWithText("Delete circle").performScrollTo().performClick()
+        composeRule.onNodeWithText("Delete circle?").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+        assertEquals(null, deleted)
+        composeRule.onNodeWithText("Delete circle").performScrollTo().performClick()
+        composeRule.onNodeWithText("Delete circle", useUnmergedTree = true).performClick()
+        assertEquals(circle.id, deleted)
     }
 }
