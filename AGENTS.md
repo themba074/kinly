@@ -274,10 +274,11 @@ remains gated by ADR 0002.
 The four-tab Ocean Sky iOS foundation passed its current and iOS 17.5 simulator
 CI checks. Interactive VoiceOver and physical-device review remain unverified.
 No cloud deployment or real identity, consent, location, notification, or
-safety feature exists. Feature 2A's local synthetic private-circle lifecycle is
-complete; its Android connected UI test remains unverified because the local
-AVD stayed offline. Feature 2B's local adult invitation and membership lifecycle
-is approved and in progress. The backend identity behavior uses synthetic local
+safety feature exists. Features 2A and 2B are complete for the local synthetic
+circle and adult invitation/membership boundary. Backend, Android, current-iOS,
+iOS 17.5, and repository CI pass for 2B; Android connected UI, physical-device
+review, and interactive VoiceOver remain unverified. Feature 2C is next but is
+not proposed or approved. The backend identity behavior uses synthetic local
 tests and fails closed without provider configuration.
 
 `docs/FEATURE_ROADMAP.md` is the single delivery plan. Keep only one feature in

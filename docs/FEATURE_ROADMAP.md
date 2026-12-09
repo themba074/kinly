@@ -2,10 +2,10 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 9 December 2026
-**Current feature:** 2B - invitation and membership management is approved and in progress
-**Current work package:** Contract, backend, Android, iOS, integration verification, and documentation
-**Immediate next action:** commit the verified local implementation, report its exact contents and remaining risks, then request push approval for backend, Android, repository-guardrail, current-runtime iOS, and iOS 17.5 CI evidence
-**Next planned feature:** 2B - invite a member and manage membership
+**Current feature:** None - Feature 2B is complete
+**Current work package:** None - awaiting the single Feature 2C proposal and approval
+**Immediate next action:** present the bounded Feature 2C proposal and wait for explicit feature approval before implementation
+**Next planned feature:** 2C - give each adult member visible sharing controls
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
 This is Kinly's single delivery-planning document. The PRD defines what the
@@ -371,7 +371,7 @@ they would imply unapproved providers, retention, and backend behaviour.
 | ID | Feature outcome | Completion gate | Status |
 |---|---|---|---|
 | 2A | Create, rename, list, select, leave, and delete a private circle. | Circle-scoped backend and mobile states pass empty/error, ownership, last-owner, leave/delete confirmation, audit, authorization, and cross-circle denial tests. Destructive states are recoverable where policy allows, and no location data is shown. | **Complete** |
-| 2B | Invite a member and manage membership. | Create, cancel, expire, accept, leave, remove, and administrator-transfer flows pass replay, last-admin, immediate access-loss, cache, and audit tests. | **In progress** |
+| 2B | Invite a member and manage membership. | Create, cancel, expire, accept, leave, remove, and administrator-transfer flows pass replay, last-admin, immediate access-loss, cache, and audit tests. | **Complete** |
 | 2C | Give each adult member visible sharing controls. | Grant, pause, resume, precise/approximate, expiry, audience visibility, and mobile accessibility pass; only the subject can change their grant. No location is collected yet. | Planned |
 | 2D | Harden consent and membership revocation. | Concurrent read/revoke, removed-member, cross-circle, expired-grant, cache invalidation, and abuse-case tests prove future access stops immediately. | Planned |
 
@@ -407,6 +407,43 @@ the UI suite and evidence uploads. Repository guardrails passed in runs
 VoiceOver speech, physical-device review, and the Android connected test remain
 unverified. No cloud resource, managed provider, paid service, trial, real
 identity, consent, location, notification, or safety behaviour was introduced.
+
+#### 2B close-out - invitations and membership management
+
+Feature 2B completed on 9 December 2026 within its approved local synthetic
+boundary. The versioned contract, Flyway V5 schema, extended Circles threat
+model, backend domain and API behaviour, and native Android and iOS Settings
+flows implement recipient-bound invitation creation, review, acceptance,
+decline, cancellation and server-time expiry; bounded member and pending-invite
+lists; owner-controlled administrator roles and ownership transfer; permitted
+member removal; and the existing self-leave path. Invitation secrets use at
+least 256 bits of randomness, are stored only as SHA-256 hashes, are returned
+only on first creation, and are never rendered or persisted by either app.
+Membership acceptance explicitly creates no sharing grant and requests no
+location permission.
+
+The Docker-backed backend suite passed 33 tests with no failures or errors,
+including migration, OpenAPI, authenticated success, validation, idempotency,
+expiry, recipient binding, wrong-recipient and cross-role denial, replay,
+cancellation, atomic ownership transfer, exactly-one-owner enforcement,
+immediate removal access loss, safe audit data, and rate-limit coverage. Backend
+CI passed in run `48345414447`; repository guardrails passed in run
+`48345414412`.
+
+Android passed 12 unit tests plus lint, debug APK, UI-test APK, and release
+assembly locally. Android Actions run `48345414460` first failed while resolving
+Gradle dependencies because Maven Central returned HTTP 429 responses; rerun
+attempt 2 passed the unchanged commit and complete Android verification. The
+connected Android UI suite remains unexecuted because no device or emulator was
+attached. Both jobs in iOS Actions run `48345414638` passed on the current
+runtime and the actual iOS 17.5 simulator, including unit/UI tests, Debug and
+Release builds, privacy/release guards, and UI-evidence uploads.
+
+Manual Android and iOS physical-device review, interactive VoiceOver speech,
+and Android connected UI execution remain unverified. No email, SMS, push,
+provider, cloud resource, persistent relationship cache, consent, location,
+notification delivery, real account, or spend was introduced. Feature 2C is
+next but remains unproposed and unapproved; completing 2B does not authorise it.
 
 ### Phase 3 - Location foundation
 

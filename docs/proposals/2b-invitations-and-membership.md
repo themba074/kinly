@@ -1,6 +1,6 @@
 # Feature 2B proposal - invitations and membership management
 
-**Status:** Approved - implementation in progress
+**Status:** Complete
 **Date:** 2026-12-09  
 **Roadmap ID:** 2B
 
@@ -273,15 +273,16 @@ Approval confirms all of the following together:
    administrator atomically, preserving exactly one owner and a manager; and
 5. the five work packages above are the complete approved implementation scope.
 
-## Implementation evidence in progress
+## Close-out evidence
 
 The versioned contract, Flyway V5 schema, extended Circles threat model,
 recipient-bound invitation lifecycle, role policy, immediate removal, atomic
-ownership transfer, Android client/UI, and iOS client/UI are implemented
-locally. The Docker-backed backend suite passes 33 tests with no failures or
-errors, including migration, contract, recipient binding, wrong-recipient and
+ownership transfer, Android client/UI, and iOS client/UI are complete. The
+Docker-backed backend suite passes 33 tests with no failures or errors,
+including migration, contract, recipient binding, wrong-recipient and
 cross-role denial, retry/replay, expiry, cancellation, transfer, exactly one
-owner, and immediate access-loss coverage.
+owner, and immediate access-loss coverage. Backend CI passed in run
+`48345414447`; repository guardrails passed in run `48345414412`.
 
 Android passes 12 unit tests, lint, debug APK assembly, UI-test APK assembly,
 and release assembly. No device or emulator is attached, so the connected UI
@@ -289,9 +290,14 @@ suite has not executed; this remains an environment limitation rather than a
 product pass. Repository formatting, secret, safe-log, and local-isolation
 checks pass, and the OpenAPI JSON parses successfully.
 
-The Swift implementation cannot execute on this Windows workspace. The current
-runtime and actual iOS 17.5 simulator jobs, including unit/UI tests, masked
-secret handling, Debug/Release builds, and retained UI evidence, remain the
-next verification gate. No email, SMS, push, provider, cloud resource, consent
-grant, location, persistent relationship cache, real account, or spend was
-introduced.
+Android Actions run `48345414460` initially encountered Maven Central HTTP 429
+responses during dependency resolution. Attempt 2 reran the unchanged commit
+and passed the full Android verification step. Both jobs in iOS Actions run
+`48345414638` passed on the current runtime and actual iOS 17.5 simulator,
+including unit/UI tests, masked secret handling, Debug/Release builds, release
+privacy guards, and retained UI evidence.
+
+Manual Android and iOS physical-device review, interactive VoiceOver speech,
+and Android connected UI execution remain unverified. No email, SMS, push,
+provider, cloud resource, consent grant, location, persistent relationship
+cache, real account, or spend was introduced.
