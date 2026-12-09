@@ -93,4 +93,22 @@ class KinlyShellTest {
         composeRule.onNodeWithText("Sign in").assertIsEnabled().performClick()
         assertTrue(started)
     }
+
+    @Test
+    fun revokedSessionIsTruthfulAndAccessible() {
+        composeRule.setContent {
+            KinlyTheme {
+                AuthStatusCard(
+                    state = AuthUiState.Revoked,
+                    onSignIn = {},
+                    onSignOut = {},
+                    onRetry = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Kinly sign-in status").assertIsDisplayed()
+        composeRule.onNodeWithText("Session revoked").assertIsDisplayed()
+        composeRule.onNodeWithText("Sign in").assertIsEnabled()
+    }
 }

@@ -107,9 +107,12 @@ system browser, authorization code with PKCE, an exact app redirect, and a
 minimal `/api/v1/me` profile confirmation. Provider settings are empty by
 default, so an ordinary local build truthfully shows sign-in as unavailable.
 When configured, access tokens are held through an Android Keystore-backed
-encrypted session store and are cleared on logout or expiry. Sign-in does not
-join a circle, request location permission, collect location, register push, or
-implement safety behaviour.
+encrypted session store and are cleared on logout, expiry, or server-reported
+session revocation. A revoked session is labelled truthfully and offers a new
+sign-in without displaying cached authenticated state. The backend owns the
+device inventory and revocation rules; this local client does not register a
+real push token or send notifications. Sign-in does not join a circle, request
+location permission, collect location, or implement safety behaviour.
 
 The provider settings are supplied only as Gradle properties for an approved
 environment:

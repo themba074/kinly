@@ -31,7 +31,7 @@ class DeviceService {
     @Transactional
     void revoke(Jwt jwt, UUID deviceId) {
         IdentityService.AuthenticatedAccount account = identity.authenticateForRevocation(jwt);
-        if (!devices.revoke(account.id(), deviceId, SessionKey.from(jwt))) {
+        if (!devices.revoke(account.id(), deviceId)) {
             throw new IdentityFailure("DEVICE_NOT_FOUND");
         }
     }

@@ -1,6 +1,6 @@
 # Feature 1C proposal - local session and device ownership
 
-**Status:** Approved; implementation in progress for local MVP
+**Status:** Complete for the local MVP boundary
 **Date:** 2026-12-04
 **Roadmap ID:** 1C
 
@@ -55,7 +55,31 @@ foreground API calls; no background work is introduced. Changes are reversible
 through versioned migrations and repository rollback, without destructive local
 or cloud operations.
 
-The user approved implementation on 4 December 2026. Backend Docker-backed
-tests and Android unit tests now pass; iOS runtime verification remains gated
-on Xcode/macOS before feature close-out. Managed provider and hosted release
-gates remain outside this feature.
+## Close-out evidence
+
+The user approved implementation on 4 December 2026. On 9 December 2026, the
+24-test Docker-backed backend suite passed with no failures, errors, or skips.
+It verifies authenticated and idempotent registration, bounded listing,
+revocation of the current or another owned device, cross-account denial,
+idempotent retry, revoked-session rejection, validation, Flyway, and the OpenAPI
+contract. The close-out audit found and repaired an ownership bug that had
+limited revocation to the current token's device even when the target belonged
+to the same account.
+
+Android unit, lint, debug, test-APK, and release verification passed. The Pixel
+8/API 36 connected suite exercised 66 tests: the full run passed the 65
+unaffected checks, and the corrected revoked-session accessibility check passed
+in its targeted rerun. A later aggregate rerun failed before discovering tests
+because the disposable emulator's instrumentation process crashed and the AVD
+then stopped booting; this is recorded as an environment limitation rather than
+a product pass. The production code did not change between the full and targeted
+runs.
+
+iOS CI run `47419184038` passed both the current simulator and official iOS 17.5
+boundary jobs with 16 tests in each, including truthful revoked-session
+accessibility, Keychain cleanup, Debug tests, Release build/isolation guards,
+and retained UI evidence. Repository guardrails and the pinned OSV scan passed
+in run `47419183842`. Managed-provider revocation, real push registration,
+notification delivery, physical-device review, and hosted end-to-end behavior
+remain deferred release gates; no cloud/provider resource or real-user data was
+created.

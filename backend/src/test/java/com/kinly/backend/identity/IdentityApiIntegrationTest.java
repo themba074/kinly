@@ -118,37 +118,71 @@ class IdentityApiIntegrationTest {
     }
 
     @Test
-    void registersIdempotentlyListsBoundedMetadataAndRevokesOnlyOwnedDevice() throws Exception {
-        when(decoder.decode("synthetic-device")).thenReturn(jwt("synthetic-device", "subject-device"));
-        when(provider.verify(any(Jwt.class))).thenReturn(
-                new VerifiedIdentity(ISSUER, "subject-device", "device@example.invalid", "Device"));
+    void registersIdempotentlyListsBoundedMetadataAndRevokesOnlyOwnedDevices() throws Exception {
+        when(decoder.decode("synthetic-device-a"))
+                .thenReturn(jwt("synthetic-device-a", "subject-device"));
+        when(decoder.decode("synthetic-device-b"))
+                .thenReturn(jwt("synthetic-device-b", "subject-device"));
+        when(decoder.decode("synthetic-outsider"))
+                .thenReturn(jwt("synthetic-outsider", "subject-outsider"));
+        when(provider.verify(any(Jwt.class))).thenAnswer(invocation -> {
+            Jwt token = invocation.getArgument(0);
+            return new VerifiedIdentity(ISSUER, token.getSubject(),
+                    token.getSubject() + "@example.invalid", "Device");
+        });
 
-        String body = "{\"installationId\":\"install-1\",\"platform\":\"ANDROID\","
+        String firstBody = "{\"installationId\":\"install-1\",\"platform\":\"ANDROID\","
                 + "\"appVersion\":\"1.2.3\",\"pushTokenReference\":\"opaque-ref\"}";
-        String first = mvc.perform(post("/api/v1/devices").header("Authorization", "Bearer synthetic-device")
-                        .contentType("application/json").content(body))
+        String first = mvc.perform(post("/api/v1/devices")
+                        .header("Authorization", "Bearer synthetic-device-a")
+                        .contentType("application/json").content(firstBody))
                 .andExpect(status().isCreated()).andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.pushTokenReference").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
-        String second = mvc.perform(post("/api/v1/devices").header("Authorization", "Bearer synthetic-device")
-                        .contentType("application/json").content(body))
+        String repeat = mvc.perform(post("/api/v1/devices")
+                        .header("Authorization", "Bearer synthetic-device-a")
+                        .contentType("application/json").content(firstBody))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        assertThat(new JsonMapper().readTree(second).path("id").asText())
+        assertThat(new JsonMapper().readTree(repeat).path("id").asText())
                 .isEqualTo(new JsonMapper().readTree(first).path("id").asText());
-        mvc.perform(get("/api/v1/devices").header("Authorization", "Bearer synthetic-device"))
+        String secondBody = "{\"installationId\":\"install-2\",\"platform\":\"IOS\","
+                + "\"appVersion\":\"1.2.3\",\"pushTokenReference\":null}";
+        String second = mvc.perform(post("/api/v1/devices")
+                        .header("Authorization", "Bearer synthetic-device-b")
+                        .contentType("application/json").content(secondBody))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        mvc.perform(get("/api/v1/devices").header("Authorization", "Bearer synthetic-device-a"))
                 .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("application/json"))
-                .andExpect(jsonPath("$[0].platform").value("ANDROID"))
+                .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].installationId").doesNotExist())
                 .andExpect(jsonPath("$[0].sessionKey").doesNotExist());
 
-        UUID deviceId = UUID.fromString(new JsonMapper().readTree(first).path("id").asText());
-        mvc.perform(delete("/api/v1/devices/" + deviceId)
-                        .header("Authorization", "Bearer synthetic-device"))
+        UUID firstDeviceId = UUID.fromString(new JsonMapper().readTree(first).path("id").asText());
+        UUID secondDeviceId = UUID.fromString(new JsonMapper().readTree(second).path("id").asText());
+        mvc.perform(delete("/api/v1/devices/" + firstDeviceId)
+                        .header("Authorization", "Bearer synthetic-outsider"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("DEVICE_NOT_FOUND"));
+
+        mvc.perform(delete("/api/v1/devices/" + secondDeviceId)
+                        .header("Authorization", "Bearer synthetic-device-a"))
                 .andExpect(status().isNoContent());
-        mvc.perform(delete("/api/v1/devices/" + deviceId)
-                        .header("Authorization", "Bearer synthetic-device"))
+        mvc.perform(delete("/api/v1/devices/" + secondDeviceId)
+                        .header("Authorization", "Bearer synthetic-device-a"))
                 .andExpect(status().isNoContent());
-        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer synthetic-device"))
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer synthetic-device-a"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer synthetic-device-b"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("SESSION_REVOKED"));
+
+        mvc.perform(delete("/api/v1/devices/" + firstDeviceId)
+                        .header("Authorization", "Bearer synthetic-device-a"))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/devices/" + firstDeviceId)
+                        .header("Authorization", "Bearer synthetic-device-a"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer synthetic-device-a"))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("SESSION_REVOKED"));
     }
 

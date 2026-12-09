@@ -87,10 +87,12 @@ Feature 1A identity decisions are complete. The iOS 17 Xcode project,
 four-tab Ocean Sky shell, backend status, and debug showcase pass accessibility,
 UI, Release, and actual iOS 17.5 simulator checks with retained screenshot
 evidence. Interactive VoiceOver and physical-device review remain unverified.
-ADR 0003 and the identity threat model are approved. Feature 1B local
-synthetic preparation is in progress; managed-provider verification remains
-gated by the ZAR 0 boundary. Real identity, product features, and AWS remain
-unimplemented.
+ADR 0003 and the identity threat model are approved. Features 1A through 1C are
+complete for the local MVP identity/device boundary. The exact current
+feature, work package, and next action are maintained only in the header of
+`docs/FEATURE_ROADMAP.md`. Managed-provider verification remains gated by the
+ZAR 0 boundary. Real hosted identity, circle, consent, location, notification,
+safety, and AWS behaviour remain unimplemented.
 The spending ceiling is ZAR 0; cloud resources, paid services, and trials that
 can become billable are outside the approved boundary. See
 `docs/FEATURE_ROADMAP.md` for the single current status and delivery order.

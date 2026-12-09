@@ -10,6 +10,11 @@ settings keep sign-in visibly unavailable. Sign-in does not join a circle,
 request location permission, collect location, register push, or implement
 safety behaviour.
 
+When `/api/v1/me` reports a revoked local device session, the Keychain entry is
+cleared and Home shows an accessible “Session revoked” state with an honest
+sign-in-again action. Device inventory and revocation authorization remain
+server-owned; no real push token or notification provider is configured.
+
 ## Build and test
 
 The project requires macOS with stable Xcode. From the repository root:

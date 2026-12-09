@@ -1,9 +1,11 @@
 # Kinly backend
 
 This is the Java/Spring Boot foundation for Kinly's modular monolith. The
-current local synthetic slice includes an authenticated `GET /api/v1/me`
-profile read. Managed sign-in has not been configured or verified, and there
-is no real-user account, circle, consent, or location feature.
+current local synthetic slice includes authenticated `GET /api/v1/me` and
+`/api/v1/devices` registration, bounded listing, and owned-device revocation.
+Managed sign-in and push providers have not been configured or verified, and
+there is no real-user account, circle, consent, location, or notification
+feature.
 
 ## Prerequisites
 
@@ -37,6 +39,15 @@ configured issuer, issued to an allowed public app client, have
 backend calls userInfo for a matching subject and verified email on every
 read. The response contains only the internal account ID, verified email, and
 optional display name, with `Cache-Control: no-store`.
+
+`POST /api/v1/devices` idempotently registers or refreshes an installation for
+the authenticated internal account. `GET /api/v1/devices` returns only bounded
+platform, app-version, timestamp, and revocation metadata for that account.
+`DELETE /api/v1/devices/{deviceId}` revokes the current or another device owned
+by the caller and is safe to retry. Unknown and other-account device IDs return
+the same not-found error. Installation IDs, session keys, and opaque push-token
+references are server-side values and are never returned by the bounded view.
+Revoked sessions fail future authenticated reads.
 
 The following settings are for a separately approved provider configuration:
 

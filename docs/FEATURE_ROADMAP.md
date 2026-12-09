@@ -1,11 +1,12 @@
 # Kinly Feature Roadmap
 
 **Status:** Active delivery plan  
-**Last updated:** 4 December 2026
-**Current feature:** 1C - list and revoke sessions/devices and manage push tokens (**In progress**)
-**Current work package:** backend and mobile revoked-session handling (backend and Android verified; iOS runtime verification pending)
-**Next planned feature:** 1C - list and revoke sessions/devices and manage push tokens
-**Rule:** One feature may be in progress; its approved work packages may proceed in parallel when dependencies allow.
+**Last updated:** 9 December 2026
+**Current feature:** None - 1C is complete; 2A remains planned and unapproved
+**Current work package:** None
+**Immediate next action:** prepare the 2A feature proposal and request explicit approval before implementation
+**Next planned feature:** 2A - create, rename, list, select, leave, and delete a private circle
+**Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
 This is Kinly's single delivery-planning document. The PRD defines what the
 product must do, the technical specification defines how the system is shaped,
@@ -64,7 +65,43 @@ progress**. “Complete” requires the Definition of Done in `AGENTS.md`, inclu
 verification and close-out evidence; a working happy path or polished UI is not
 enough.
 
-### 1.2 Local MVP scope amendment — 4 December 2026
+### 1.2 Direct execution protocol — 4 December 2026
+
+The user approved a simpler execution path. `FEATURE_ROADMAP.md` must always
+name one current feature, one current work package, one immediate next action,
+and the feature that follows after close-out. These lines are the authoritative
+status pointer; other documents link here instead of maintaining a competing
+work-package status.
+
+A feature receives one proposal and one explicit approval covering its outcome,
+acceptance criteria, exclusions, design, risks, and bounded work packages. Once
+approved, applicable contract, backend, Android, iOS, integration, verification,
+and documentation packages proceed without repeated proposals or approvals.
+Agents stop only when a new decision would materially change approved scope,
+product behaviour, architecture, permissions, retention, emergency semantics,
+provider or spending boundaries, or roadmap order, or when a genuine blocker
+requires user action.
+
+Fixes follow the shortest safe path:
+
+1. A defect that restores already-approved behaviour stays inside the current
+   feature, or is recorded as a bounded regression fix against a completed
+   feature. It needs targeted investigation, implementation, regression tests,
+   and evidence, but no new feature proposal.
+2. A change that expands or alters approved behaviour is not a fix. It follows
+   the feature or roadmap-amendment approval path before implementation.
+3. Security, privacy, consent, data-loss, or safety defects are prioritised for
+   containment and evidence, but they do not bypass destructive-action,
+   spending, provider, or ADR approval gates.
+
+At every transition, update the status pointer immediately. Feature close-out
+updates the roadmap row, evidence, current feature, current package, immediate
+next action, and next planned feature in the same change. Every implementation,
+fix, configuration, workflow, and status change also updates all relevant
+documentation in that same change. Push and merge remain separate actions and
+each requires the user's explicit approval under `AGENTS.md`.
+
+### 1.3 Local MVP scope amendment — 4 December 2026
 
 The user approved building and evaluating the MVP locally before hosting it.
 Local synthetic identity, session, device, circle, and future location work are
@@ -76,7 +113,7 @@ MVP boundary because its backend, Android, iOS, secure storage, and CI evidence
 pass; hosted verification remains deferred until a later approved funding and
 deployment amendment.
 
-### 1.3 Execution order
+### 1.4 Execution order
 
 The remaining default order is:
 
@@ -327,7 +364,7 @@ they would imply unapproved providers, retention, and backend behaviour.
 |---|---|---|---|
 | 1A | Choose the identity provider, sign-in methods, recovery, and key-management boundary. | ADR and identity threat model are approved. | **Complete** |
 | 1B | Register or sign in and retrieve the authenticated user's minimal profile. | Local synthetic identity contract, backend token validation, `/api/v1/me`, Android and iOS onboarding/sign-in states, cancellation, expiry, secure storage, safe logs, rate limits, invalid-token tests, and both iOS CI jobs pass. Hosted provider registration, real email recovery, and real-user verification are deferred release gates. | **Complete** |
-| 1C | List and revoke a user's sessions/devices and manage push tokens. | Device registration is idempotent; the owner can list bounded non-sensitive device/session metadata and revoke access; token rotation, removal, ownership denial, cache invalidation, logout cleanup, and sensitive-log tests pass. No notification is sent yet. | Planned |
+| 1C | List and revoke a user's sessions/devices and manage push tokens. | Device registration is idempotent; the owner can list bounded non-sensitive device/session metadata and revoke access; token rotation, removal, ownership denial, cache invalidation, logout cleanup, and sensitive-log tests pass. No notification is sent yet. | **Complete** |
 
 ### Phase 2 - Circles and consent
 
@@ -476,11 +513,13 @@ must not be added to a nearby feature as “small extras”:
 ## 5. Current boundary and completed foundation
 
 The production boundary is still the Java/Spring Boot and local-services
-foundation plus the native Android and iOS clients. Local 1B preparation now
-includes a provider-configurable Android sign-in adapter and synthetic
-`/api/v1/me` confirmation, but no identity provider is provisioned and no
-real-user authentication is available. There is still no sensitive permission,
-member data, map, push, location, or safety behaviour.
+foundation plus the native Android and iOS clients. Local identity and device
+work now includes provider-configurable native sign-in adapters, synthetic
+`/api/v1/me` confirmation, server-owned device/session registration and listing,
+owned-device revocation, and opaque push-token references. No identity or push
+provider is provisioned and no real-user authentication or notification is
+available. There is still no sensitive permission, circle/member data, map,
+location, notification delivery, or safety behaviour.
 
 | Feature | Close-out evidence |
 |---|---|
@@ -496,9 +535,10 @@ member data, map, push, location, or safety behaviour.
 | UI4.1 | Ten new and thirty-seven cumulative Compose tests passed; Places states, negative claims, accessibility, screenshots, builds, lint, and release exclusion verified. |
 | UI4.2 | Eleven new and forty-eight cumulative Compose tests passed; Care and Safety truthfulness, accessibility, screenshots, builds, lint, release exclusion, and CI verified. |
 | UI4.3 | Twelve targeted Compose tests passed; History/privacy truthfulness, grant and revocation boundaries, accessibility, all six screenshots, builds, lint, and release exclusion verified. |
+| 1C | On 9 December 2026, the 24-test Docker-backed backend suite passed with authenticated registration/list/revoke, idempotency, other-owned-device revocation, cross-account denial, revoked-session failure, migration, validation, and OpenAPI coverage. Android unit, lint, debug, test-APK, and release builds passed; all 66 connected Pixel 8 checks passed across the 65 unaffected checks in the full run and the corrected revoked-session accessibility test rerun. Both current and iOS 17.5 simulator CI jobs passed 16 tests with revoked-session accessibility coverage, and repository guardrails plus the OSV scan passed. No provider, notification, cloud resource, real account, or real push token was created. |
 
-Features 0A through 0G, UI1 through UI4, 1A, and the local MVP boundary of 1B
-are **Complete**. The team approved ADR 0003 and the identity threat model on
+Features 0A through 0G, UI1 through UI4, and 1A through 1C for the local MVP
+boundary are **Complete**. The team approved ADR 0003 and the identity threat model on
 16 November 2026. Managed-provider verification, hosted recovery, and real-user
 processing remain deferred release gates under ADR 0002; no provider resource or
 real-user data is authorised. Interactive VoiceOver and physical-device review
@@ -522,3 +562,14 @@ Keychain coverage, iOS 17.5 boundary, and repository guardrails in CI. Hosted
 provider provisioning, real email recovery, real key rotation and revocation,
 and end-to-end managed-provider verification remain deferred under ADR 0002.
 No provider resource or real-user data has been created.
+
+Feature 1C added the local device-session migration and versioned `/devices`
+contract, bounded metadata responses, opaque push-token references, and
+server-owned authorization for listing and revoking a caller's devices. The
+close-out audit corrected revocation so an authenticated owner can revoke a
+different device they own while another account receives `DEVICE_NOT_FOUND`;
+repeated revocation remains idempotent and the revoked session fails future
+authentication. Android and iOS clear local secure sessions and show truthful,
+accessible revoked states. Managed-provider token rotation/revocation, real push
+registration, notification delivery, and hosted end-to-end verification remain
+deferred release gates under ADR 0002.

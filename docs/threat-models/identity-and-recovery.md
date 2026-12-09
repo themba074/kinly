@@ -78,3 +78,22 @@ custom-scheme callback validation, Keychain storage, and `/api/v1/me` profile
 confirmation. Its unit and simulator checks require the public macOS/Xcode CI
 workflow; this Windows workspace cannot execute them locally. No provider
 resource or real account is used.
+
+## Feature 1C device-session controls
+
+Feature 1C implements the local server-owned device/session boundary. An
+authenticated principal may register an installation idempotently, list only
+bounded metadata for devices owned by the same internal account, and revoke the
+current or another owned device. The repository scopes revocation by both the
+server-resolved account ID and device ID; a client-supplied account identifier
+never participates in authorization. Unknown and cross-account device IDs use
+the same `DEVICE_NOT_FOUND` response, repeated revocation is idempotent, and a
+revoked session is denied on future authenticated reads.
+
+The abuse-case tests cover duplicate registration, metadata minimisation,
+revoking a different owned device, cross-account revocation denial, retrying a
+revocation, and using the revoked session afterward. Opaque push-token
+references and session keys are stored server-side but never returned by list
+or registration responses. Provider-side token revocation, key rotation, real
+push-token lifecycle, stolen physical devices, and hosted recovery remain
+release gates under ADR 0002.

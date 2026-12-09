@@ -38,7 +38,12 @@ must preserve the shared hierarchy, accessibility, and interaction meaning.
 ## How We Want You to Work
 
 The team is learning while building; the agent is a collaborator, not an
-unattended code generator. For every non-trivial task:
+unattended code generator. Work should be direct: identify the roadmap position,
+make the next approved change, verify it, and advance the status pointer. Do not
+repeat proposals or approval requests for routine work inside an approved
+feature.
+
+For every non-trivial feature:
 
 1. Read the relevant product and technical sections and inspect the existing
    implementation and tests.
@@ -49,14 +54,56 @@ unattended code generator. For every non-trivial task:
    them.
 5. Identify privacy, consent, security, battery, reliability, and cost effects.
 6. Call out decisions the team should sanity-check.
-7. **Wait for explicit approval before writing non-trivial implementation
-   code.** Documentation work, investigation, and small mechanical changes may
-   proceed when directly requested.
-8. Implement the smallest end-to-end slice that satisfies the approved
-   acceptance criteria.
-9. Test it at the appropriate layers and report exactly what was and was not
-   verified.
-10. Update relevant documentation and the project status in the same change.
+7. **Wait for one explicit feature approval before writing non-trivial
+   implementation code.** That approval covers the bounded work packages in the
+   proposal. Do not ask again between contract, backend, Android, iOS,
+   integration, verification, or documentation packages unless the approved
+   scope must change.
+8. Implement the smallest end-to-end slices that satisfy the approved feature
+   criteria, moving directly from one dependency-ready package to the next.
+9. Test each package at the appropriate layers and report exactly what was and
+   was not verified.
+10. Keep the roadmap's current feature, current package, immediate next action,
+    and close-out evidence current in the same change.
+
+For fixes, first classify the requested outcome:
+
+- A regression or defect that restores already-approved behaviour does not need
+  a new feature proposal. Investigate it, implement the smallest safe repair,
+  run targeted regression tests, and record the evidence against the current or
+  affected completed feature.
+- A change that expands product behaviour, architecture, permissions,
+  retention, emergency semantics, provider or spending boundaries, or roadmap
+  scope is not a routine fix. It requires the applicable feature proposal,
+  roadmap amendment, or ADR and explicit approval.
+- Security, privacy, consent, data-loss, and safety defects should be contained
+  promptly, but destructive actions and new external or billable resources
+  still require their existing approvals.
+
+Ask the user only for a material product decision, scope change, external
+authority, destructive action, spending decision, or genuine blocker. Routine
+implementation choices within the approved design should not interrupt
+delivery.
+
+## Documentation and Git Control
+
+- Every implementation, fix, configuration change, workflow change, and status
+  transition must update the relevant documentation in the same change. This
+  includes the roadmap status and close-out evidence when delivery state changes,
+  plus any affected API, schema, ADR, threat-model, runbook, setup, or user-facing
+  guidance.
+- Documentation is part of the work package, not an optional follow-up. A change
+  is not complete while its documentation describes stale behaviour or status.
+- Local edits, investigation, tests, and commits may proceed within the approved
+  scope. Do not push a branch or commit to any remote without the user's explicit
+  approval for that push.
+- Do not merge a branch or pull request, enable auto-merge, or perform an
+  equivalent integration action without the user's explicit approval for that
+  merge. Approval to implement, commit, open a pull request, or push does not
+  imply approval to merge.
+- Before requesting push or merge approval, report the exact branch or pull
+  request, the commits and files included, verification results, and any known
+  risks or unverified checks.
 
 Examples of non-trivial work include a new feature, schema change, permission
 change, background-location behavior, notification behavior, provider
@@ -177,7 +224,8 @@ A feature is done only when:
 - logs and analytics expose no precise location or secrets;
 - accessibility labels and keyboard/screen-reader behavior are covered;
 - operational metrics and alerts exist for safety-critical paths;
-- API, schema, ADR, PRD, or runbook documentation is updated when affected;
+- all relevant roadmap, API, schema, ADR, PRD, threat-model, runbook, setup, and
+  user-facing documentation is updated in the same change;
 - the agent reports remaining risks and unverified assumptions.
 
 ## Change Control
@@ -218,14 +266,11 @@ Create an ADR under `docs/decisions/` before changing any of the following:
 ## Current Phase
 
 Kinly is a walking skeleton built one approved slice at a time. Features 0A
-through 0G, UI1 through UI4, and 1A are complete. ADR 0003 and the identity
-threat model are approved. Feature 1B local synthetic preparation is in
-progress; its local backend `/api/v1/me` work package passed 21 Docker-backed
-tests on 26 November 2026. Android local sign-in passed its unit, lint, build,
-and 65-test connected Pixel 8 verification on 27 November 2026; iOS local
-sign-in is now the active work package, with its macOS/Xcode verification still
-pending.
-Managed-provider verification remains gated by ADR 0002.
+through 0G, UI1 through UI4, and the local MVP boundary of 1A through 1C are complete.
+ADR 0003 and the identity threat model are approved. The authoritative current
+feature, work package, immediate next action, and next feature are maintained
+only in the header of `docs/FEATURE_ROADMAP.md`. Managed-provider verification
+remains gated by ADR 0002.
 The four-tab Ocean Sky iOS foundation passed its current and iOS 17.5 simulator
 CI checks. Interactive VoiceOver and physical-device review remain unverified.
 No cloud deployment or real identity, circle, consent, location, notification,
@@ -233,13 +278,12 @@ or safety feature exists. The backend identity behavior uses synthetic local
 tests and fails closed without provider configuration.
 
 `docs/FEATURE_ROADMAP.md` is the single delivery plan. Keep only one feature in
-progress. Within that approved feature, use implementation work packages for
-backend, Android, iOS, integration, and documentation as applicable; packages
-may proceed in parallel when dependencies allow. Each package still needs its
-own acceptance evidence, and the feature needs one proposal, explicit approval,
-and final close-out evidence. Completing one feature does not approve the next.
-Update the roadmap state and close-out evidence in the same change that finishes
-the feature.
+progress. Its header is the authoritative source for the current package and
+immediate next action. Within the approved feature, move directly through
+dependency-ready backend, Android, iOS, integration, verification, and
+documentation packages. Each package still needs acceptance evidence, while the
+feature needs only one proposal, one explicit approval, and final close-out.
+Completing one feature does not approve the next.
 
 Treat the roadmap's **Next planned feature** and execution order as binding. Do
 not invent or start an unlisted feature, infer a new feature from “next
