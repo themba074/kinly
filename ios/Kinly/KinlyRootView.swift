@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 
 enum PrimaryDestination: String, CaseIterable, Identifiable {
     case home = "Home"
@@ -201,6 +203,7 @@ struct CircleContextCard: View {
 struct CircleManagementView: View {
     @ObservedObject var model: CircleModel
     @State private var newName = ""
+    @State private var incomingSecret = ""
     @State private var pendingAction: CircleSummary?
 
     var body: some View {
@@ -225,7 +228,21 @@ struct CircleManagementView: View {
                 .buttonStyle(.borderedProminent).tint(.kinlyOcean700)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                SecureField("Invitation secret", text: $incomingSecret)
+                    .textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .onChange(of: incomingSecret) { _, value in
+                        if value.count > 64 { incomingSecret = String(value.prefix(64)) }
+                    }
+                Text("Review before joining. Joining never enables location sharing.")
+                    .font(.caption).foregroundStyle(Color.kinlyInk600)
+                Button("Review invitation") { Task { await model.reviewInvitation(incomingSecret) } }
+                    .buttonStyle(.borderedProminent).tint(.kinlyOcean700)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .disabled(incomingSecret.count < 40)
                 stateContent
+                MembershipPanel(model: model)
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -269,7 +286,8 @@ struct CircleManagementView: View {
                     circle: circle,
                     selected: selectedID == circle.id,
                     model: model,
-                    destructiveAction: { pendingAction = circle }
+                    destructiveAction: { pendingAction = circle },
+                    manageAction: { Task { await model.manage(circle) } }
                 )
             }
         case .offline: retry("Circles are unavailable while offline.")
@@ -291,13 +309,16 @@ private struct CircleManagementCard: View {
     let selected: Bool
     @ObservedObject var model: CircleModel
     let destructiveAction: () -> Void
+    let manageAction: () -> Void
     @State private var name: String
 
-    init(circle: CircleSummary, selected: Bool, model: CircleModel, destructiveAction: @escaping () -> Void) {
+    init(circle: CircleSummary, selected: Bool, model: CircleModel,
+         destructiveAction: @escaping () -> Void, manageAction: @escaping () -> Void) {
         self.circle = circle
         self.selected = selected
         self.model = model
         self.destructiveAction = destructiveAction
+        self.manageAction = manageAction
         _name = State(initialValue: circle.name)
     }
 
@@ -315,6 +336,8 @@ private struct CircleManagementCard: View {
             }
             Button(selected ? "Selected circle" : "Select circle") { model.select(circle.id) }
                 .buttonStyle(.borderedProminent).tint(.kinlyOcean700).frame(minHeight: 44)
+            Button("Manage members", action: manageAction)
+                .buttonStyle(.bordered).tint(.kinlyOcean700).frame(minHeight: 44)
             Button(circle.role == .owner ? "Delete circle" : "Leave circle", role: .destructive) {
                 destructiveAction()
             }
@@ -327,6 +350,152 @@ private struct CircleManagementCard: View {
         .overlay { RoundedRectangle(cornerRadius: 16).stroke(Color.kinlyBorder, lineWidth: 1) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(circle.name), \(circle.role.label)")
+    }
+}
+
+private struct MembershipPanel: View {
+    enum PendingAction: Identifiable {
+        case remove(CircleMember, CircleSummary)
+        case transfer(CircleMember, CircleSummary)
+        var id: String {
+            switch self {
+            case let .remove(member, _): "remove-\(member.id)"
+            case let .transfer(member, _): "transfer-\(member.id)"
+            }
+        }
+    }
+
+    @ObservedObject var model: CircleModel
+    @State private var email = ""
+    @State private var pendingAction: PendingAction?
+
+    var body: some View {
+        if case .idle = model.membershipState {
+            EmptyView()
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                content
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.kinlySky100)
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay { RoundedRectangle(cornerRadius: 16).stroke(Color.kinlyBorder) }
+            .confirmationDialog(
+                confirmationTitle,
+                isPresented: Binding(get: { pendingAction != nil }, set: { if !$0 { pendingAction = nil } }),
+                titleVisibility: .visible
+            ) {
+                if let action = pendingAction {
+                    Button(confirmationButton, role: .destructive) {
+                        pendingAction = nil
+                        Task {
+                            switch action {
+                            case let .remove(member, circle): await model.remove(member, from: circle)
+                            case let .transfer(member, circle): await model.transfer(to: member, in: circle)
+                            }
+                        }
+                    }
+                    Button("Cancel", role: .cancel) { pendingAction = nil }
+                }
+            } message: { Text(confirmationMessage) }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.membershipState {
+        case .idle: EmptyView()
+        case let .loading(circle): ProgressView("Loading \(circle.name) members")
+        case let .error(message):
+            Text(message).foregroundStyle(Color.kinlyDanger600)
+            Button("Close") { model.closeMembership() }.frame(minHeight: 44)
+        case let .ready(circle, members, invitations, secret, review, message):
+            Text("\(circle.name) members").font(.title2.bold()).foregroundStyle(Color.kinlyOcean900)
+                .accessibilityAddTraits(.isHeader)
+            Text("Membership does not enable location sharing.").foregroundStyle(Color.kinlyInk600)
+            if let message { Text(message).foregroundStyle(Color.kinlyFresh600) }
+            if let secret {
+                Text("The invitation secret is available once. Copy it now; Kinly has not delivered it.")
+                    .foregroundStyle(Color.kinlyInk600)
+                Button("Copy invitation secret") {
+                    UIPasteboard.general.setItems(
+                        [[UTType.utf8PlainText.identifier: secret]],
+                        options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)]
+                    )
+                    model.hideInvitationSecret()
+                }
+                .buttonStyle(.borderedProminent).tint(.kinlyOcean700).frame(minHeight: 44)
+            }
+            if let review {
+                Text("Invitation to \(review.circleName)").font(.headline).foregroundStyle(Color.kinlyOcean900)
+                Text("Invited by \(review.inviterDisplayName ?? "a circle manager"). You will join as Member. Joining does not enable location sharing.")
+                    .foregroundStyle(Color.kinlyInk600)
+                Button("Accept invitation") { Task { await model.acceptReviewedInvitation() } }
+                    .buttonStyle(.borderedProminent).tint(.kinlyOcean700).frame(minHeight: 44)
+                Button("Decline invitation", role: .destructive) { Task { await model.declineReviewedInvitation() } }
+                    .frame(minHeight: 44)
+            }
+            if circle.role != .member {
+                TextField("Verified email", text: $email).textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .onChange(of: email) { _, value in if value.count > 320 { email = String(value.prefix(320)) } }
+                Button("Create invitation") {
+                    let recipient = email; email = ""
+                    Task { await model.invite(circle, email: recipient) }
+                }
+                .buttonStyle(.borderedProminent).tint(.kinlyOcean700).frame(minHeight: 44)
+                .disabled(!email.contains("@"))
+            }
+            ForEach(members) { member in memberRow(member, circle: circle) }
+            ForEach(invitations) { invitation in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("\(invitation.intendedEmail) · \(invitation.state.lowercased())")
+                        .foregroundStyle(Color.kinlyInk600)
+                    if invitation.state == "PENDING" {
+                        Button("Cancel invitation", role: .destructive) {
+                            Task { await model.cancel(invitation, in: circle) }
+                        }.frame(minHeight: 44)
+                    }
+                }
+            }
+            Button("Close member management") { model.closeMembership() }
+                .buttonStyle(.bordered).tint(.kinlyOcean700).frame(minHeight: 44)
+        }
+    }
+
+    @ViewBuilder private func memberRow(_ member: CircleMember, circle: CircleSummary) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(member.displayName ?? member.verifiedEmail).font(.headline).foregroundStyle(Color.kinlyOcean900)
+            Text("\(member.verifiedEmail) · \(member.role.label)").foregroundStyle(Color.kinlyInk600)
+            let ownerCanManage = circle.role == .owner && member.role != .owner
+            let adminCanRemove = circle.role == .administrator && member.role == .member
+            if ownerCanManage {
+                Button(member.role == .member ? "Make administrator" : "Make member") {
+                    Task { await model.changeRole(member, in: circle, to: member.role == .member ? .administrator : .member) }
+                }.frame(minHeight: 44)
+                Button("Transfer ownership") { pendingAction = .transfer(member, circle) }.frame(minHeight: 44)
+            }
+            if ownerCanManage || adminCanRemove {
+                Button("Remove member", role: .destructive) { pendingAction = .remove(member, circle) }
+                    .frame(minHeight: 44)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(member.displayName ?? member.verifiedEmail), \(member.role.label)")
+    }
+
+    private var confirmationTitle: String {
+        if case .some(.transfer(_, _)) = pendingAction { "Transfer ownership?" } else { "Remove member?" }
+    }
+    private var confirmationButton: String {
+        if case .some(.transfer(_, _)) = pendingAction { "Transfer ownership" } else { "Remove member" }
+    }
+    private var confirmationMessage: String {
+        if case .some(.transfer(_, _)) = pendingAction {
+            "They will become owner and you will become an administrator."
+        } else {
+            "This person will immediately lose future circle access."
+        }
     }
 }
 

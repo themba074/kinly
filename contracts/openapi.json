@@ -140,9 +140,147 @@
           "404": { "$ref": "#/components/responses/CircleNotFound" }
         }
       }
+    },
+    "/circles/{circleId}/members": {
+      "get": {
+        "operationId": "listCircleMembers",
+        "summary": "List active adult members visible to an active member",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+        "responses": {
+          "200": { "description": "At most 50 active memberships", "content": { "application/json": { "schema": { "type": "array", "maxItems": 50, "items": { "$ref": "#/components/schemas/MemberView" } } } } },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/CircleNotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/invitations": {
+      "get": {
+        "operationId": "listCircleInvitations",
+        "summary": "List bounded invitation status for a circle manager",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+        "responses": {
+          "200": { "description": "At most 50 invitations without secrets", "content": { "application/json": { "schema": { "type": "array", "maxItems": 50, "items": { "$ref": "#/components/schemas/InvitationView" } } } } },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/CircleNotFound" }
+        }
+      },
+      "post": {
+        "operationId": "createCircleInvitation",
+        "summary": "Create one recipient-bound expiring invitation idempotently",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateInvitationRequest" } } } },
+        "responses": {
+          "201": { "description": "Invitation created; secret is present only on first success", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InvitationCreated" } } } },
+          "400": { "$ref": "#/components/responses/InvalidInvitation" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/CircleNotFound" },
+          "409": { "$ref": "#/components/responses/MemberLimitReached" }
+        }
+      }
+    },
+    "/circles/{circleId}/invitations/{invitationId}": {
+      "delete": {
+        "operationId": "cancelCircleInvitation",
+        "summary": "Cancel a pending invitation as a circle manager",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }, { "name": "invitationId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "204": { "description": "Invitation cancelled or terminal manager retry accepted" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/InvitationUnavailable" }
+        }
+      }
+    },
+    "/invitations/review": {
+      "post": {
+        "operationId": "reviewInvitation",
+        "summary": "Review minimum invitation context as its intended recipient",
+        "security": [{ "bearerAccessToken": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InvitationSecret" } } } },
+        "responses": {
+          "200": { "description": "Minimum context before deliberate acceptance", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InvitationReview" } } } },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/InvitationUnavailable" }
+        }
+      }
+    },
+    "/invitations/accept": {
+      "post": {
+        "operationId": "acceptInvitation",
+        "summary": "Consume one recipient-bound invitation and activate membership",
+        "security": [{ "bearerAccessToken": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AcceptInvitationRequest" } } } },
+        "responses": {
+          "200": { "description": "Membership accepted idempotently", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MemberView" } } } },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/InvitationUnavailable" },
+          "409": { "$ref": "#/components/responses/MemberLimitReached" }
+        }
+      }
+    },
+    "/invitations/decline": {
+      "post": {
+        "operationId": "declineInvitation",
+        "summary": "Decline a pending invitation as its intended recipient",
+        "security": [{ "bearerAccessToken": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InvitationSecret" } } } },
+        "responses": {
+          "204": { "description": "Invitation declined" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/InvitationUnavailable" }
+        }
+      }
+    },
+    "/circles/{circleId}/members/{accountId}": {
+      "patch": {
+        "operationId": "changeCircleMemberRole",
+        "summary": "Promote or demote a non-owner member as the owner",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }, { "$ref": "#/components/parameters/AccountId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChangeRoleRequest" } } } },
+        "responses": {
+          "200": { "description": "Updated membership", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MemberView" } } } },
+          "400": { "$ref": "#/components/responses/InvalidMembership" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/CircleNotFound" }
+        }
+      },
+      "delete": {
+        "operationId": "removeCircleMember",
+        "summary": "Immediately remove a permitted active member",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }, { "$ref": "#/components/parameters/AccountId" }],
+        "responses": {
+          "204": { "description": "Membership removed or manager retry accepted" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/CircleNotFound" }
+        }
+      }
+    },
+    "/circles/{circleId}/ownership": {
+      "post": {
+        "operationId": "transferCircleOwnership",
+        "summary": "Atomically transfer ownership to an active adult member",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TransferOwnershipRequest" } } } },
+        "responses": {
+          "200": { "description": "New owner membership", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MemberView" } } } },
+          "400": { "$ref": "#/components/responses/InvalidMembership" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/CircleNotFound" }
+        }
+      }
     }
   },
   "components": {
+    "parameters": {
+      "CircleId": { "name": "circleId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "AccountId": { "name": "accountId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+    },
     "securitySchemes": {
       "bearerAccessToken": {
         "type": "http",
@@ -212,6 +350,42 @@
           "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
+      "CreateInvitationRequest": {
+        "type": "object", "additionalProperties": false, "required": ["requestId", "intendedEmail"],
+        "properties": { "requestId": { "type": "string", "format": "uuid" }, "intendedEmail": { "type": "string", "format": "email", "maxLength": 320 } }
+      },
+      "InvitationSecret": {
+        "type": "object", "additionalProperties": false, "required": ["secret"],
+        "properties": { "secret": { "type": "string", "minLength": 40, "maxLength": 64, "writeOnly": true } }
+      },
+      "AcceptInvitationRequest": {
+        "type": "object", "additionalProperties": false, "required": ["requestId", "secret"],
+        "properties": { "requestId": { "type": "string", "format": "uuid" }, "secret": { "type": "string", "minLength": 40, "maxLength": 64, "writeOnly": true } }
+      },
+      "InvitationCreated": {
+        "type": "object", "additionalProperties": false, "required": ["id", "circleId", "intendedEmail", "state", "expiresAt"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "circleId": { "type": "string", "format": "uuid" }, "intendedEmail": { "type": "string", "format": "email" }, "state": { "type": "string", "enum": ["PENDING", "ACCEPTED", "DECLINED", "CANCELLED", "EXPIRED"] }, "expiresAt": { "type": "string", "format": "date-time" }, "secret": { "type": ["string", "null"], "writeOnly": true, "description": "Returned only for the first successful creation." } }
+      },
+      "InvitationView": {
+        "type": "object", "additionalProperties": false, "required": ["id", "intendedEmail", "state", "expiresAt", "createdAt"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "intendedEmail": { "type": "string", "format": "email" }, "state": { "type": "string" }, "expiresAt": { "type": "string", "format": "date-time" }, "createdAt": { "type": "string", "format": "date-time" } }
+      },
+      "InvitationReview": {
+        "type": "object", "additionalProperties": false, "required": ["id", "circleId", "circleName", "role", "expiresAt"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "circleId": { "type": "string", "format": "uuid" }, "circleName": { "type": "string", "maxLength": 80 }, "inviterDisplayName": { "type": ["string", "null"], "maxLength": 120 }, "role": { "type": "string", "const": "MEMBER" }, "expiresAt": { "type": "string", "format": "date-time" } }
+      },
+      "MemberView": {
+        "type": "object", "additionalProperties": false, "required": ["accountId", "verifiedEmail", "role", "joinedAt"],
+        "properties": { "accountId": { "type": "string", "format": "uuid" }, "displayName": { "type": ["string", "null"], "maxLength": 120 }, "verifiedEmail": { "type": "string", "format": "email" }, "role": { "type": "string", "enum": ["OWNER", "ADMINISTRATOR", "MEMBER"] }, "joinedAt": { "type": "string", "format": "date-time" } }
+      },
+      "ChangeRoleRequest": {
+        "type": "object", "additionalProperties": false, "required": ["requestId", "role"],
+        "properties": { "requestId": { "type": "string", "format": "uuid" }, "role": { "type": "string", "enum": ["ADMINISTRATOR", "MEMBER"] } }
+      },
+      "TransferOwnershipRequest": {
+        "type": "object", "additionalProperties": false, "required": ["requestId", "newOwnerAccountId"],
+        "properties": { "requestId": { "type": "string", "format": "uuid" }, "newOwnerAccountId": { "type": "string", "format": "uuid" } }
+      },
       "SafeError": {
         "type": "object",
         "additionalProperties": false,
@@ -222,7 +396,8 @@
             "enum": ["AUTHENTICATION_REQUIRED", "ACCOUNT_UNVERIFIED", "ACCOUNT_DISABLED",
             "RATE_LIMITED", "IDENTITY_UNAVAILABLE", "INVALID_DEVICE", "DEVICE_NOT_FOUND", "SESSION_REVOKED",
             "INVALID_CIRCLE", "CIRCLE_NOT_FOUND", "CIRCLE_LIMIT_REACHED", "OWNER_MUST_DELETE_OR_TRANSFER",
-            "CIRCLES_UNAVAILABLE"]
+            "CIRCLES_UNAVAILABLE", "INVALID_INVITATION", "INVITATION_UNAVAILABLE",
+            "CIRCLE_MEMBER_LIMIT_REACHED", "INVALID_MEMBERSHIP"]
           },
           "message": { "type": "string" }
         }
@@ -278,10 +453,14 @@
       "OwnerMustDeleteOrTransfer": {
         "description": "An owner cannot leave without deleting or transferring ownership",
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } }
-      }
+      },
+      "InvalidInvitation": { "description": "Invitation details are invalid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
+      "InvitationUnavailable": { "description": "Invitation is unknown, expired, terminal, or not intended for the caller", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
+      "MemberLimitReached": { "description": "Circle member or pending invitation limit reached", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
+      "InvalidMembership": { "description": "Membership or ownership change is invalid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } }
     }
   },
-  "x-kinly-contract-state": "local-private-circle-lifecycle",
+  "x-kinly-contract-state": "local-circle-invitation-membership-lifecycle",
   "x-kinly-versioning": {
     "basePath": "/api/v1",
     "compatibleChanges": "Additive fields and operations may remain in v1 when existing clients continue to work.",

@@ -276,9 +276,9 @@ CI checks. Interactive VoiceOver and physical-device review remain unverified.
 No cloud deployment or real identity, consent, location, notification, or
 safety feature exists. Feature 2A's local synthetic private-circle lifecycle is
 complete; its Android connected UI test remains unverified because the local
-AVD stayed offline. Feature 2B is next but is not yet proposed or approved. The
-backend identity behavior uses synthetic local tests and fails closed without
-provider configuration.
+AVD stayed offline. Feature 2B's local adult invitation and membership lifecycle
+is approved and in progress. The backend identity behavior uses synthetic local
+tests and fails closed without provider configuration.
 
 `docs/FEATURE_ROADMAP.md` is the single delivery plan. Keep only one feature in
 progress. Its header is the authoritative source for the current package and

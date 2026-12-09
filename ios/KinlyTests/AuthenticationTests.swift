@@ -166,6 +166,30 @@ final class CircleModelTests: XCTestCase {
         }
         XCTAssertTrue(staleMessage.contains("no longer available"))
     }
+
+    func testInvitationReviewAndAcceptanceStaySeparateFromSharing() async {
+        let service = FakeCircleService()
+        let model = CircleModel(service: service)
+        await model.create("Trusted adults")
+        guard case let .ready(circles, _) = model.state, let circle = circles.first else {
+            XCTFail("Expected circle"); return
+        }
+        await model.manage(circle)
+        guard case .ready = model.membershipState else { XCTFail("Expected members"); return }
+        await model.invite(circle, email: "adult@example.invalid")
+        guard case let .ready(_, _, _, secret, _, message) = model.membershipState else {
+            XCTFail("Expected invitation"); return
+        }
+        XCTAssertNotNil(secret)
+        XCTAssertTrue(message?.contains("does not enable sharing") == true)
+        await model.reviewInvitation(service.invitationSecret)
+        guard case let .ready(_, _, _, _, review, _) = model.membershipState else {
+            XCTFail("Expected review"); return
+        }
+        XCTAssertEqual(review?.circleName, "Trusted adults")
+        await model.acceptReviewedInvitation()
+        XCTAssertTrue(service.accepted)
+    }
 }
 
 @MainActor
@@ -175,6 +199,8 @@ private final class FakeCircleService: CircleServing {
     var listResult: CircleServiceResult<[CircleSummary]>?
     var leaveResult: CircleServiceResult<Void> = .success(())
     var deleteResult: CircleServiceResult<Void> = .success(())
+    let invitationSecret = String(repeating: "x", count: 43)
+    var accepted = false
 
     func list() async -> CircleServiceResult<[CircleSummary]> {
         listResult ?? .success(circles)
@@ -199,5 +225,36 @@ private final class FakeCircleService: CircleServing {
     func delete(id: UUID) async -> CircleServiceResult<Void> {
         if case .success = deleteResult { circles.removeAll { $0.id == id } }
         return deleteResult
+    }
+
+    func members(circleID: UUID) async -> CircleServiceResult<[CircleMember]> { .success([]) }
+    func invitations(circleID: UUID) async -> CircleServiceResult<[CircleInvitation]> { .success([]) }
+    func invite(circleID: UUID, email: String, requestID: UUID) async -> CircleServiceResult<InvitationCreated> {
+        .success(InvitationCreated(id: UUID(), circleId: circleID, intendedEmail: email,
+                                   state: "PENDING", expiresAt: "2030-01-01T00:00:00Z",
+                                   secret: invitationSecret))
+    }
+    func review(secret: String) async -> CircleServiceResult<InvitationReview> {
+        .success(InvitationReview(id: UUID(), circleId: circles[0].id, circleName: circles[0].name,
+                                  inviterDisplayName: "Owner", role: "MEMBER",
+                                  expiresAt: "2030-01-01T00:00:00Z"))
+    }
+    func accept(secret: String, requestID: UUID) async -> CircleServiceResult<CircleMember> {
+        accepted = true
+        return .success(CircleMember(accountId: UUID(), displayName: "Adult",
+                                     verifiedEmail: "adult@example.invalid", role: .member))
+    }
+    func decline(secret: String) async -> CircleServiceResult<Void> { .success(()) }
+    func cancel(circleID: UUID, invitationID: UUID) async -> CircleServiceResult<Void> { .success(()) }
+    func changeRole(circleID: UUID, accountID: UUID, role: CircleRole,
+                    requestID: UUID) async -> CircleServiceResult<CircleMember> {
+        .success(CircleMember(accountId: accountID, displayName: "Adult",
+                              verifiedEmail: "adult@example.invalid", role: role))
+    }
+    func remove(circleID: UUID, accountID: UUID) async -> CircleServiceResult<Void> { .success(()) }
+    func transfer(circleID: UUID, accountID: UUID,
+                  requestID: UUID) async -> CircleServiceResult<CircleMember> {
+        .success(CircleMember(accountId: accountID, displayName: "Adult",
+                              verifiedEmail: "adult@example.invalid", role: .owner))
     }
 }

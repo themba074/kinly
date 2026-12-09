@@ -122,6 +122,15 @@ states cover loading, empty, offline, unavailable, stale membership, and ended
 session. Circle membership does not enable location sharing. Circle lists and
 selection are not persisted to disk, and logout clears the in-memory state.
 
+Feature 2B adds adult member and pending-invitation management inside Settings.
+An owner or administrator can create a recipient-bound local invitation, and
+the one-time secret is offered through a masked sensitive clipboard action
+without a delivery claim. A recipient reviews the inviter, circle, role, and
+no-sharing boundary before accepting or declining. Permitted role changes,
+removal, cancellation, and ownership transfer use server-owned authorization
+and explicit destructive confirmation. Relationship state remains in memory;
+offline cold start does not display stale members or invitations.
+
 The provider settings are supplied only as Gradle properties for an approved
 environment:
 

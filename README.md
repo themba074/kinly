@@ -94,7 +94,8 @@ feature, work package, and next action are maintained only in the header of
 complete across the contract, backend, Android, and iOS. Backend, Android, and
 both iOS simulator CI paths pass; the Android connected UI test remains
 unverified because the disposable local AVD stayed offline. Feature 2B is next
-but has not yet been proposed or approved.
+and Feature 2B's local adult invitation and membership lifecycle is approved
+and in progress.
 Managed-provider verification remains gated by the
 ZAR 0 boundary. Real hosted identity, consent, location, notification,
 safety, and AWS behaviour remain unimplemented.

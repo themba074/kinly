@@ -23,6 +23,15 @@ empty, offline, unavailable, stale membership, and ended-session states are
 truthful and accessible. Circle membership does not enable location sharing;
 no circle list or selection is persisted to disk.
 
+Feature 2B adds adult invitation and membership management in Settings. The
+one-time local secret is never rendered and is copied only after a user action
+to a local-only pasteboard item that expires after ten minutes. The recipient
+reviews the inviter, circle, Member role, expiry, and explicit no-sharing
+boundary before accepting or declining. Owner/administrator permissions,
+member removal, role changes, cancellation, and ownership transfer remain
+server-owned and use native confirmation. No notification or delivery provider,
+location access, consent grant, or persistent relationship cache is added.
+
 ## Build and test
 
 The project requires macOS with stable Xcode. From the repository root:

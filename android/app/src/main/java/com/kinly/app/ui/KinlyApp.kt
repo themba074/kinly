@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,7 +68,9 @@ import com.kinly.app.presentation.AuthUiState
 import com.kinly.app.presentation.AuthViewModel
 import com.kinly.app.presentation.CircleUiState
 import com.kinly.app.presentation.CircleViewModel
+import com.kinly.app.presentation.MembershipUiState
 import com.kinly.app.circles.CircleRole
+import com.kinly.app.circles.CircleMember
 import com.kinly.app.circles.CircleSummary
 import com.kinly.app.ui.theme.Border
 import com.kinly.app.ui.theme.Danger100
@@ -96,6 +100,7 @@ fun KinlyApp(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val authState by authViewModel.state.collectAsStateWithLifecycle()
     val circleState by circleViewModel.state.collectAsStateWithLifecycle()
+    val membershipState by circleViewModel.membershipState.collectAsStateWithLifecycle()
     LaunchedEffect(authState) {
         if (authState is AuthUiState.SignedIn) circleViewModel.refresh() else circleViewModel.clear()
     }
@@ -113,6 +118,18 @@ fun KinlyApp(
         onCircleRename = circleViewModel::rename,
         onCircleLeave = circleViewModel::leave,
         onCircleDelete = circleViewModel::delete,
+        membershipState = membershipState,
+        onManageCircle = circleViewModel::manage,
+        onInviteMember = circleViewModel::invite,
+        onReviewInvitation = circleViewModel::reviewInvitation,
+        onAcceptInvitation = circleViewModel::acceptReviewedInvitation,
+        onDeclineInvitation = circleViewModel::declineReviewedInvitation,
+        onCancelInvitation = circleViewModel::cancelInvitation,
+        onChangeMemberRole = circleViewModel::changeRole,
+        onRemoveMember = circleViewModel::removeMember,
+        onTransferOwnership = circleViewModel::transferOwnership,
+        onHideInvitationSecret = circleViewModel::hideInvitationSecret,
+        onCloseMembership = circleViewModel::closeMembership,
     )
 }
 
@@ -131,6 +148,18 @@ fun KinlyShell(
     onCircleRename: (java.util.UUID, String) -> Unit = { _, _ -> },
     onCircleLeave: (java.util.UUID) -> Unit = {},
     onCircleDelete: (java.util.UUID) -> Unit = {},
+    membershipState: MembershipUiState = MembershipUiState.Idle,
+    onManageCircle: (CircleSummary) -> Unit = {},
+    onInviteMember: (CircleSummary, String) -> Unit = { _, _ -> },
+    onReviewInvitation: (String) -> Unit = {},
+    onAcceptInvitation: () -> Unit = {},
+    onDeclineInvitation: () -> Unit = {},
+    onCancelInvitation: (CircleSummary, java.util.UUID) -> Unit = { _, _ -> },
+    onChangeMemberRole: (CircleSummary, CircleMember, CircleRole) -> Unit = { _, _, _ -> },
+    onRemoveMember: (CircleSummary, CircleMember) -> Unit = { _, _ -> },
+    onTransferOwnership: (CircleSummary, CircleMember) -> Unit = { _, _ -> },
+    onHideInvitationSecret: () -> Unit = {},
+    onCloseMembership: () -> Unit = {},
 ) {
     var destination by remember { mutableStateOf(Destination.Home) }
 
@@ -170,6 +199,18 @@ fun KinlyShell(
                     onSelect = onCircleSelect,
                     onLeave = onCircleLeave,
                     onDelete = onCircleDelete,
+                    membershipState = membershipState,
+                    onManage = onManageCircle,
+                    onInvite = onInviteMember,
+                    onReviewInvitation = onReviewInvitation,
+                    onAcceptInvitation = onAcceptInvitation,
+                    onDeclineInvitation = onDeclineInvitation,
+                    onCancelInvitation = onCancelInvitation,
+                    onChangeRole = onChangeMemberRole,
+                    onRemoveMember = onRemoveMember,
+                    onTransferOwnership = onTransferOwnership,
+                    onHideInvitationSecret = onHideInvitationSecret,
+                    onCloseMembership = onCloseMembership,
                 )
             } else {
                 UnavailableDestination(destination = destination)
@@ -325,8 +366,21 @@ internal fun CircleManagementScreen(
     onSelect: (java.util.UUID?) -> Unit,
     onLeave: (java.util.UUID) -> Unit,
     onDelete: (java.util.UUID) -> Unit,
+    membershipState: MembershipUiState = MembershipUiState.Idle,
+    onManage: (CircleSummary) -> Unit = {},
+    onInvite: (CircleSummary, String) -> Unit = { _, _ -> },
+    onReviewInvitation: (String) -> Unit = {},
+    onAcceptInvitation: () -> Unit = {},
+    onDeclineInvitation: () -> Unit = {},
+    onCancelInvitation: (CircleSummary, java.util.UUID) -> Unit = { _, _ -> },
+    onChangeRole: (CircleSummary, CircleMember, CircleRole) -> Unit = { _, _, _ -> },
+    onRemoveMember: (CircleSummary, CircleMember) -> Unit = { _, _ -> },
+    onTransferOwnership: (CircleSummary, CircleMember) -> Unit = { _, _ -> },
+    onHideInvitationSecret: () -> Unit = {},
+    onCloseMembership: () -> Unit = {},
 ) {
     var newName by remember { mutableStateOf("") }
+    var incomingSecret by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf<CircleSummary?>(null) }
     confirmation?.let { circle ->
         val deleting = circle.role == CircleRole.OWNER
@@ -363,11 +417,25 @@ internal fun CircleManagementScreen(
             enabled = newName.isNotBlank(),
             modifier = Modifier.fillMaxWidth().height(48.dp),
         ) { Text("Create private circle") }
+        OutlinedTextField(
+            value = incomingSecret,
+            onValueChange = { if (it.length <= 64) incomingSecret = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Invitation secret") },
+            supportingText = { Text("Review before joining. Joining never enables location sharing.") },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+        )
+        Button(
+            onClick = { onReviewInvitation(incomingSecret) },
+            enabled = incomingSecret.length >= 40,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) { Text("Review invitation") }
         when (state) {
             CircleUiState.Loading -> CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading circles" })
             CircleUiState.Empty -> Text("No circles yet.", color = Ink600)
             is CircleUiState.Ready -> state.circles.forEach { circle ->
-                CircleManagementCard(circle, state.selectedId == circle.id, onRename, onSelect) {
+                CircleManagementCard(circle, state.selectedId == circle.id, onRename, onSelect, onManage) {
                     confirmation = circle
                 }
             }
@@ -377,6 +445,18 @@ internal fun CircleManagementScreen(
             is CircleUiState.Invalid -> CircleRetry(state.message, onRetry)
             CircleUiState.SignedOut -> Text("Sign in to manage private circles.", color = Ink600)
         }
+        MembershipPanel(
+            state = membershipState,
+            onInvite = onInvite,
+            onAcceptInvitation = onAcceptInvitation,
+            onDeclineInvitation = onDeclineInvitation,
+            onCancelInvitation = onCancelInvitation,
+            onChangeRole = onChangeRole,
+            onRemoveMember = onRemoveMember,
+            onTransferOwnership = onTransferOwnership,
+            onHideInvitationSecret = onHideInvitationSecret,
+            onClose = onCloseMembership,
+        )
     }
 }
 
@@ -386,6 +466,7 @@ private fun CircleManagementCard(
     selected: Boolean,
     onRename: (java.util.UUID, String) -> Unit,
     onSelect: (java.util.UUID?) -> Unit,
+    onManage: (CircleSummary) -> Unit,
     onDestructiveAction: () -> Unit,
 ) {
     var name by remember(circle.id, circle.name) { mutableStateOf(circle.name) }
@@ -415,8 +496,145 @@ private fun CircleManagementCard(
             Button(onClick = { onSelect(circle.id) }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                 Text(if (selected) "Selected circle" else "Select circle")
             }
+            Button(onClick = { onManage(circle) }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text("Manage members")
+            }
             TextButton(onClick = onDestructiveAction, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                 Text(if (circle.role == CircleRole.OWNER) "Delete circle" else "Leave circle", color = Danger600)
+            }
+        }
+    }
+}
+
+private enum class MemberAction { Remove, Transfer }
+
+@Composable
+private fun MembershipPanel(
+    state: MembershipUiState,
+    onInvite: (CircleSummary, String) -> Unit,
+    onAcceptInvitation: () -> Unit,
+    onDeclineInvitation: () -> Unit,
+    onCancelInvitation: (CircleSummary, java.util.UUID) -> Unit,
+    onChangeRole: (CircleSummary, CircleMember, CircleRole) -> Unit,
+    onRemoveMember: (CircleSummary, CircleMember) -> Unit,
+    onTransferOwnership: (CircleSummary, CircleMember) -> Unit,
+    onHideInvitationSecret: () -> Unit,
+    onClose: () -> Unit,
+) {
+    if (state == MembershipUiState.Idle) return
+    val context = LocalContext.current
+    var email by remember { mutableStateOf("") }
+    var pending by remember { mutableStateOf<Pair<CircleMember, MemberAction>?>(null) }
+    val ready = state as? MembershipUiState.Ready
+    pending?.let { (member, action) ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(if (action == MemberAction.Remove) "Remove member?" else "Transfer ownership?") },
+            text = {
+                Text(
+                    if (action == MemberAction.Remove) "This person will immediately lose future circle access."
+                    else "They will become owner and you will become an administrator.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    ready?.let {
+                        if (action == MemberAction.Remove) onRemoveMember(it.circle, member)
+                        else onTransferOwnership(it.circle, member)
+                    }
+                    pending = null
+                }) { Text(if (action == MemberAction.Remove) "Remove member" else "Transfer ownership", color = Danger600) }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel") } },
+        )
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        border = BorderStroke(1.dp, Border),
+        colors = CardDefaults.cardColors(containerColor = Sky100),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            when (state) {
+                MembershipUiState.Idle -> Unit
+                is MembershipUiState.Loading -> {
+                    Text("Loading ${state.circle.name} members", color = Ink600)
+                    CircularProgressIndicator(Modifier.semantics { contentDescription = "Loading members" })
+                }
+                is MembershipUiState.Error -> {
+                    Text(state.message, color = Danger600)
+                    Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Close") }
+                }
+                is MembershipUiState.Ready -> {
+                    Text("${state.circle.name} members", style = MaterialTheme.typography.titleLarge, color = Ocean900)
+                    Text("Membership does not enable location sharing.", color = Ink600)
+                    state.message?.let { Text(it, color = Fresh600) }
+                    state.invitationSecret?.let { secret ->
+                        Text("The invitation secret is available once. Copy it now; Kinly has not delivered it.", color = Ink600)
+                        Button(
+                            onClick = {
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                val clip = android.content.ClipData.newPlainText("Kinly invitation", secret)
+                                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                                    clip.description.extras = android.os.PersistableBundle().apply {
+                                        putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+                                    }
+                                }
+                                clipboard.setPrimaryClip(clip)
+                                onHideInvitationSecret()
+                            },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) { Text("Copy invitation secret") }
+                    }
+                    state.review?.let { review ->
+                        Text("Invitation to ${review.circleName}", fontWeight = FontWeight.Bold, color = Ocean900)
+                        Text("Invited by ${review.inviterDisplayName ?: "a circle manager"}. You will join as Member. Joining does not enable location sharing.", color = Ink600)
+                        Button(onClick = onAcceptInvitation, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Accept invitation") }
+                        TextButton(onClick = onDeclineInvitation, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Decline invitation", color = Danger600) }
+                    }
+                    if (state.circle.role != CircleRole.MEMBER) {
+                        OutlinedTextField(
+                            value = email,
+                            onValueChange = { if (it.length <= 320) email = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Verified email") },
+                            singleLine = true,
+                        )
+                        Button(
+                            onClick = { onInvite(state.circle, email); email = "" },
+                            enabled = email.contains("@"),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) { Text("Create invitation") }
+                    }
+                    state.members.forEach { member ->
+                        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(member.displayName ?: member.verifiedEmail, fontWeight = FontWeight.Bold, color = Ocean900)
+                            Text("${member.verifiedEmail} · ${member.role.name.lowercase().replaceFirstChar(Char::uppercase)}", color = Ink600)
+                            val ownerCanManage = state.circle.role == CircleRole.OWNER && member.role != CircleRole.OWNER
+                            val adminCanRemove = state.circle.role == CircleRole.ADMINISTRATOR && member.role == CircleRole.MEMBER
+                            if (ownerCanManage) {
+                                TextButton(onClick = {
+                                    onChangeRole(state.circle, member, if (member.role == CircleRole.MEMBER) CircleRole.ADMINISTRATOR else CircleRole.MEMBER)
+                                }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                                    Text(if (member.role == CircleRole.MEMBER) "Make administrator" else "Make member")
+                                }
+                                TextButton(onClick = { pending = member to MemberAction.Transfer }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Transfer ownership") }
+                            }
+                            if (ownerCanManage || adminCanRemove) {
+                                TextButton(onClick = { pending = member to MemberAction.Remove }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Remove member", color = Danger600) }
+                            }
+                        }
+                    }
+                    state.invitations.forEach { invitation ->
+                        Text("${invitation.intendedEmail} · ${invitation.state.lowercase()}", color = Ink600)
+                        if (invitation.state == "PENDING") {
+                            TextButton(
+                                onClick = { onCancelInvitation(state.circle, invitation.id) },
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                            ) { Text("Cancel invitation", color = Danger600) }
+                        }
+                    }
+                    Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Close member management") }
+                }
             }
         }
     }

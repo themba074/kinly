@@ -78,6 +78,15 @@ digest of the connection and credential context. Mutations fail closed with a
 safe `503` when the limit state is unavailable; raw credentials never enter
 the key or response.
 
+Feature 2B extends the local Circles module with seven-day, recipient-bound
+invitations; bounded member and invitation reads; role changes; immediate
+member removal; and atomic ownership transfer. Invitation secrets use at least
+256 random bits, are stored only as SHA-256 hashes, and are returned only on
+the first successful creation. Acceptance requires both the secret and the
+authenticated account's matching verified email. Membership never creates a
+sharing grant or authorizes location access. There is no email, SMS, push,
+provider delivery, persistent relationship cache, WebSocket, or location data.
+
 The credentials in `compose.yaml` are fixed local-development values, not
 production secrets. Production configuration must use AWS Secrets Manager or
 another approved secret source.

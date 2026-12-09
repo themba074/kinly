@@ -446,6 +446,39 @@ struct CircleSummary: Codable, Equatable, Identifiable, Sendable {
     let role: CircleRole
 }
 
+struct CircleMember: Codable, Equatable, Identifiable, Sendable {
+    let accountId: UUID
+    let displayName: String?
+    let verifiedEmail: String
+    let role: CircleRole
+    var id: UUID { accountId }
+}
+
+struct CircleInvitation: Codable, Equatable, Identifiable, Sendable {
+    let id: UUID
+    let intendedEmail: String
+    let state: String
+    let expiresAt: String
+}
+
+struct InvitationCreated: Codable, Equatable, Sendable {
+    let id: UUID
+    let circleId: UUID
+    let intendedEmail: String
+    let state: String
+    let expiresAt: String
+    let secret: String?
+}
+
+struct InvitationReview: Codable, Equatable, Sendable {
+    let id: UUID
+    let circleId: UUID
+    let circleName: String
+    let inviterDisplayName: String?
+    let role: String
+    let expiresAt: String
+}
+
 enum CircleServiceResult<T: Sendable>: Sendable {
     case success(T)
     case signedOut
@@ -455,6 +488,8 @@ enum CircleServiceResult<T: Sendable>: Sendable {
     case invalid
     case notFound
     case ownerCannotLeave
+    case invitationUnavailable
+    case membershipLimitReached
 }
 
 @MainActor
@@ -464,12 +499,27 @@ protocol CircleServing {
     func rename(id: UUID, name: String) async -> CircleServiceResult<CircleSummary>
     func leave(id: UUID) async -> CircleServiceResult<Void>
     func delete(id: UUID) async -> CircleServiceResult<Void>
+    func members(circleID: UUID) async -> CircleServiceResult<[CircleMember]>
+    func invitations(circleID: UUID) async -> CircleServiceResult<[CircleInvitation]>
+    func invite(circleID: UUID, email: String, requestID: UUID) async -> CircleServiceResult<InvitationCreated>
+    func review(secret: String) async -> CircleServiceResult<InvitationReview>
+    func accept(secret: String, requestID: UUID) async -> CircleServiceResult<CircleMember>
+    func decline(secret: String) async -> CircleServiceResult<Void>
+    func cancel(circleID: UUID, invitationID: UUID) async -> CircleServiceResult<Void>
+    func changeRole(circleID: UUID, accountID: UUID, role: CircleRole, requestID: UUID) async -> CircleServiceResult<CircleMember>
+    func remove(circleID: UUID, accountID: UUID) async -> CircleServiceResult<Void>
+    func transfer(circleID: UUID, accountID: UUID, requestID: UUID) async -> CircleServiceResult<CircleMember>
 }
 
 @MainActor
 final class IOSCircleRepository: CircleServing {
     private struct CreateRequest: Encodable { let requestId: UUID; let name: String }
     private struct RenameRequest: Encodable { let name: String }
+    private struct InviteRequest: Encodable { let requestId: UUID; let intendedEmail: String }
+    private struct SecretRequest: Encodable { let secret: String }
+    private struct AcceptRequest: Encodable { let requestId: UUID; let secret: String }
+    private struct RoleRequest: Encodable { let requestId: UUID; let role: CircleRole }
+    private struct TransferRequest: Encodable { let requestId: UUID; let newOwnerAccountId: UUID }
     private enum Response {
         case value(Data)
         case empty
@@ -519,6 +569,52 @@ final class IOSCircleRepository: CircleServing {
         await command(path: id.uuidString)
     }
 
+    func members(circleID: UUID) async -> CircleServiceResult<[CircleMember]> {
+        await decoded([CircleMember].self, method: "GET", path: "\(circleID)/members")
+    }
+
+    func invitations(circleID: UUID) async -> CircleServiceResult<[CircleInvitation]> {
+        await decoded([CircleInvitation].self, method: "GET", path: "\(circleID)/invitations")
+    }
+
+    func invite(circleID: UUID, email: String, requestID: UUID) async -> CircleServiceResult<InvitationCreated> {
+        await decoded(InvitationCreated.self, method: "POST", path: "\(circleID)/invitations",
+                      body: InviteRequest(requestId: requestID, intendedEmail: email))
+    }
+
+    func review(secret: String) async -> CircleServiceResult<InvitationReview> {
+        await decodedAPI(InvitationReview.self, path: "invitations/review", body: SecretRequest(secret: secret))
+    }
+
+    func accept(secret: String, requestID: UUID) async -> CircleServiceResult<CircleMember> {
+        await decodedAPI(CircleMember.self, path: "invitations/accept",
+                         body: AcceptRequest(requestId: requestID, secret: secret))
+    }
+
+    func decline(secret: String) async -> CircleServiceResult<Void> {
+        await commandAPI(path: "invitations/decline", body: SecretRequest(secret: secret))
+    }
+
+    func cancel(circleID: UUID, invitationID: UUID) async -> CircleServiceResult<Void> {
+        await command(path: "\(circleID)/invitations/\(invitationID)")
+    }
+
+    func changeRole(circleID: UUID, accountID: UUID, role: CircleRole,
+                    requestID: UUID) async -> CircleServiceResult<CircleMember> {
+        await decoded(CircleMember.self, method: "PATCH", path: "\(circleID)/members/\(accountID)",
+                      body: RoleRequest(requestId: requestID, role: role))
+    }
+
+    func remove(circleID: UUID, accountID: UUID) async -> CircleServiceResult<Void> {
+        await command(path: "\(circleID)/members/\(accountID)")
+    }
+
+    func transfer(circleID: UUID, accountID: UUID,
+                  requestID: UUID) async -> CircleServiceResult<CircleMember> {
+        await decoded(CircleMember.self, method: "POST", path: "\(circleID)/ownership",
+                      body: TransferRequest(requestId: requestID, newOwnerAccountId: accountID))
+    }
+
     private func circle<Request: Encodable>(
         method: String,
         path: String = "",
@@ -540,13 +636,56 @@ final class IOSCircleRepository: CircleServing {
         }
     }
 
+    private func decoded<T: Decodable & Sendable, Request: Encodable>(
+        _ type: T.Type, method: String, path: String, body: Request
+    ) async -> CircleServiceResult<T> {
+        switch await request(method: method, path: path, body: body) {
+        case let .value(data):
+            guard let value = try? JSONDecoder().decode(type, from: data) else { return .unavailable }
+            return .success(value)
+        case let response: return failure(response)
+        }
+    }
+
+    private func decoded<T: Decodable & Sendable>(
+        _ type: T.Type, method: String, path: String
+    ) async -> CircleServiceResult<T> {
+        switch await request(method: method, path: path) {
+        case let .value(data):
+            guard let value = try? JSONDecoder().decode(type, from: data) else { return .unavailable }
+            return .success(value)
+        case let response: return failure(response)
+        }
+    }
+
+    private func decodedAPI<T: Decodable & Sendable, Request: Encodable>(
+        _ type: T.Type, path: String, body: Request
+    ) async -> CircleServiceResult<T> {
+        let url = URL(string: "\(baseURL.deletingLastPathComponent().absoluteString)/\(path)")!
+        switch await request(method: "POST", body: body, absoluteURL: url) {
+        case let .value(data):
+            guard let value = try? JSONDecoder().decode(type, from: data) else { return .unavailable }
+            return .success(value)
+        case let response: return failure(response)
+        }
+    }
+
+    private func commandAPI<Request: Encodable>(path: String, body: Request) async -> CircleServiceResult<Void> {
+        let url = URL(string: "\(baseURL.deletingLastPathComponent().absoluteString)/\(path)")!
+        switch await request(method: "POST", body: body, absoluteURL: url) {
+        case .empty: return .success(())
+        case let response: return failure(response)
+        }
+    }
+
     private func request<Request: Encodable>(
         method: String,
         path: String = "",
-        body: Request?
+        body: Request?,
+        absoluteURL: URL? = nil
     ) async -> Response {
         guard let token = authentication.accessToken() else { return .signedOut }
-        let url = path.isEmpty ? baseURL : URL(string: "\(baseURL.absoluteString)/\(path)")!
+        let url = absoluteURL ?? (path.isEmpty ? baseURL : URL(string: "\(baseURL.absoluteString)/\(path)")!)
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.timeoutInterval = 3
@@ -567,8 +706,12 @@ final class IOSCircleRepository: CircleServing {
                 let code = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["code"] as? String
                 return .invalid(code ?? "")
             case 401: return .sessionEnded
-            case 404: return .notFound
-            case 409: return .invalid("")
+            case 404:
+                let code = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["code"] as? String
+                return .invalid(code == "INVITATION_UNAVAILABLE" ? code! : "NOT_FOUND")
+            case 409:
+                let code = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["code"] as? String
+                return .invalid(code ?? "")
             default: return .unavailable
             }
         } catch let error as URLError where error.code == .notConnectedToInternet || error.code == .timedOut {
@@ -589,6 +732,9 @@ final class IOSCircleRepository: CircleServing {
         case .offline: .offline
         case .notFound: .notFound
         case let .invalid(code) where code == "OWNER_MUST_DELETE_OR_TRANSFER": .ownerCannotLeave
+        case let .invalid(code) where code == "INVITATION_UNAVAILABLE": .invitationUnavailable
+        case let .invalid(code) where code == "CIRCLE_MEMBER_LIMIT_REACHED": .membershipLimitReached
+        case let .invalid(code) where code == "NOT_FOUND": .notFound
         case .invalid: .invalid
         case .unavailable, .value, .empty: .unavailable
         }
@@ -614,10 +760,20 @@ final class CircleModel: ObservableObject {
         case invalid(String)
     }
 
+    enum MembershipState: Equatable {
+        case idle
+        case loading(CircleSummary)
+        case ready(circle: CircleSummary, members: [CircleMember], invitations: [CircleInvitation],
+                   invitationSecret: String?, review: InvitationReview?, message: String?)
+        case error(String)
+    }
+
     @Published private(set) var state: State = .signedOut
+    @Published private(set) var membershipState: MembershipState = .idle
     private let service: CircleServing
     private var selectedID: UUID?
     private var pendingCreateID: UUID?
+    private var reviewedSecret: String?
 
     init(service: CircleServing) {
         self.service = service
@@ -666,10 +822,147 @@ final class CircleModel: ObservableObject {
     func leave(_ circle: CircleSummary) async { await mutate(circle, deleting: false) }
     func delete(_ circle: CircleSummary) async { await mutate(circle, deleting: true) }
 
+    func manage(_ circle: CircleSummary) async {
+        membershipState = .loading(circle)
+        await loadMembership(circle)
+    }
+
+    func invite(_ circle: CircleSummary, email: String) async {
+        let value = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard value.count <= 320, value.range(of: "^[^@\\s]+@[^@\\s]+$", options: .regularExpression) != nil else {
+            membershipState = .error("Enter a valid verified email address.")
+            return
+        }
+        switch await service.invite(circleID: circle.id, email: value, requestID: UUID()) {
+        case let .success(created):
+            await loadMembership(circle, secret: created.secret,
+                                 message: "Invitation created. Membership still does not enable sharing.")
+        case let result: applyMembershipFailure(result)
+        }
+    }
+
+    func reviewInvitation(_ secret: String) async {
+        let value = secret.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch await service.review(secret: value) {
+        case let .success(review):
+            reviewedSecret = value
+            let circle = CircleSummary(id: review.circleId, name: review.circleName, role: .member)
+            membershipState = .ready(circle: circle, members: [], invitations: [],
+                                     invitationSecret: nil, review: review, message: nil)
+        case let result: applyMembershipFailure(result)
+        }
+    }
+
+    func acceptReviewedInvitation() async { await respondToReviewed(accept: true) }
+    func declineReviewedInvitation() async { await respondToReviewed(accept: false) }
+
+    func cancel(_ invitation: CircleInvitation, in circle: CircleSummary) async {
+        switch await service.cancel(circleID: circle.id, invitationID: invitation.id) {
+        case .success: await loadMembership(circle, message: "Invitation cancelled.")
+        case let result: applyMembershipFailure(result)
+        }
+    }
+
+    func changeRole(_ member: CircleMember, in circle: CircleSummary, to role: CircleRole) async {
+        switch await service.changeRole(circleID: circle.id, accountID: member.accountId,
+                                        role: role, requestID: UUID()) {
+        case .success: await loadMembership(circle, message: "Member role updated.")
+        case let result: applyMembershipFailure(result)
+        }
+    }
+
+    func remove(_ member: CircleMember, from circle: CircleSummary) async {
+        switch await service.remove(circleID: circle.id, accountID: member.accountId) {
+        case .success: await loadMembership(circle, message: "Member access removed.")
+        case let result: applyMembershipFailure(result)
+        }
+    }
+
+    func transfer(to member: CircleMember, in circle: CircleSummary) async {
+        switch await service.transfer(circleID: circle.id, accountID: member.accountId, requestID: UUID()) {
+        case .success:
+            membershipState = .idle
+            apply(await service.list())
+        case let result: applyMembershipFailure(result)
+        }
+    }
+
+    func hideInvitationSecret() {
+        guard case let .ready(circle, members, invitations, _, review, message) = membershipState else { return }
+        membershipState = .ready(circle: circle, members: members, invitations: invitations,
+                                 invitationSecret: nil, review: review, message: message)
+    }
+
+    func closeMembership() {
+        reviewedSecret = nil
+        membershipState = .idle
+    }
+
     func clear() {
         selectedID = nil
         pendingCreateID = nil
+        reviewedSecret = nil
         state = .signedOut
+        membershipState = .idle
+    }
+
+    private func loadMembership(_ circle: CircleSummary, secret: String? = nil,
+                                message: String? = nil) async {
+        let membersResult = await service.members(circleID: circle.id)
+        guard case let .success(members) = membersResult else {
+            applyMembershipFailure(membersResult); return
+        }
+        let invitationsResult: CircleServiceResult<[CircleInvitation]> = circle.role == .member
+            ? .success([]) : await service.invitations(circleID: circle.id)
+        guard case let .success(invitations) = invitationsResult else {
+            applyMembershipFailure(invitationsResult); return
+        }
+        membershipState = .ready(circle: circle, members: members, invitations: invitations,
+                                 invitationSecret: secret, review: nil, message: message)
+    }
+
+    private func respondToReviewed(accept: Bool) async {
+        guard let secret = reviewedSecret else { return }
+        let result: CircleServiceResult<Void>
+        if accept {
+            switch await service.accept(secret: secret, requestID: UUID()) {
+            case .success: result = .success(())
+            case .signedOut: result = .signedOut
+            case .sessionEnded: result = .sessionEnded
+            case .offline: result = .offline
+            case .unavailable: result = .unavailable
+            case .invalid: result = .invalid
+            case .notFound: result = .notFound
+            case .ownerCannotLeave: result = .ownerCannotLeave
+            case .invitationUnavailable: result = .invitationUnavailable
+            case .membershipLimitReached: result = .membershipLimitReached
+            }
+        } else {
+            result = await service.decline(secret: secret)
+        }
+        switch result {
+        case .success:
+            reviewedSecret = nil
+            membershipState = .idle
+            apply(await service.list())
+        case let failure: applyMembershipFailure(failure)
+        }
+    }
+
+    private func applyMembershipFailure<T>(_ result: CircleServiceResult<T>) {
+        let message: String
+        switch result {
+        case .signedOut, .sessionEnded: message = "Your session ended. Sign in again."
+        case .offline: message = "Membership details are unavailable while offline."
+        case .invitationUnavailable: message = "That invitation is unavailable, expired, or intended for another account."
+        case .membershipLimitReached: message = "This circle has reached its member or invitation limit."
+        case .notFound: message = "That circle or membership is no longer available."
+        case .invalid: message = "Those membership details were not accepted."
+        case .ownerCannotLeave: message = "Transfer ownership before leaving."
+        case .unavailable: message = "Membership details are temporarily unavailable."
+        case .success: return
+        }
+        membershipState = .error(message)
     }
 
     private func mutate(_ circle: CircleSummary, deleting: Bool) async {
@@ -706,6 +999,8 @@ final class CircleModel: ObservableObject {
         case .notFound: state = .invalid("That circle is no longer available.")
         case .ownerCannotLeave:
             state = .invalid("An owner must delete the circle or transfer ownership before leaving.")
+        case .invitationUnavailable: state = .invalid("That invitation is unavailable.")
+        case .membershipLimitReached: state = .invalid("Circle membership limit reached.")
         case .success: break
         }
     }

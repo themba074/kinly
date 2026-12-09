@@ -13,7 +13,8 @@ final class IdentityAuthenticatedAccountService implements AuthenticatedAccountS
     }
 
     @Override
-    public UUID requireAccountId(Jwt jwt) {
-        return identity.authenticate(jwt).id();
+    public AuthenticatedAccount requireAccount(Jwt jwt) {
+        IdentityService.AuthenticatedAccount account = identity.authenticate(jwt);
+        return new AuthenticatedAccount(account.id(), account.email(), account.displayName());
     }
 }

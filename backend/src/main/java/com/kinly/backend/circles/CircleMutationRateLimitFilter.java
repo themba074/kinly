@@ -22,6 +22,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 final class CircleMutationRateLimitFilter extends OncePerRequestFilter {
     private static final int LIMIT_PER_MINUTE = 30;
+    private static final int INVITATION_LIMIT_PER_MINUTE = 20;
     private static final DefaultRedisScript<Long> SCRIPT = new DefaultRedisScript<>(
             "local n = redis.call('INCR', KEYS[1]); "
                     + "if n == 1 then redis.call('EXPIRE', KEYS[1], 60) end; return n",
@@ -35,7 +36,8 @@ final class CircleMutationRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String method = request.getMethod();
-        return !request.getRequestURI().startsWith("/api/v1/circles")
+        return !(request.getRequestURI().startsWith("/api/v1/circles")
+                || request.getRequestURI().startsWith("/api/v1/invitations"))
                 || !("POST".equals(method) || "PATCH".equals(method) || "DELETE".equals(method));
     }
 
@@ -51,7 +53,9 @@ final class CircleMutationRateLimitFilter extends OncePerRequestFilter {
                 unavailable(response);
                 return;
             }
-            if (count > LIMIT_PER_MINUTE) {
+            int limit = request.getRequestURI().contains("invitation")
+                    ? INVITATION_LIMIT_PER_MINUTE : LIMIT_PER_MINUTE;
+            if (count > limit) {
                 response.setStatus(429);
                 response.setContentType("application/json");
                 response.setHeader("Cache-Control", "no-store");

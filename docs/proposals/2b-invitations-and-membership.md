@@ -1,8 +1,10 @@
 # Feature 2B proposal - invitations and membership management
 
-**Status:** Proposed - awaiting approval  
+**Status:** Approved - implementation in progress
 **Date:** 2026-12-09  
 **Roadmap ID:** 2B
+
+The user approved this complete bounded proposal on 9 December 2026.
 
 ## User outcome and boundary
 
@@ -270,3 +272,26 @@ Approval confirms all of the following together:
 4. ownership transfer makes the target owner and the former owner an
    administrator atomically, preserving exactly one owner and a manager; and
 5. the five work packages above are the complete approved implementation scope.
+
+## Implementation evidence in progress
+
+The versioned contract, Flyway V5 schema, extended Circles threat model,
+recipient-bound invitation lifecycle, role policy, immediate removal, atomic
+ownership transfer, Android client/UI, and iOS client/UI are implemented
+locally. The Docker-backed backend suite passes 33 tests with no failures or
+errors, including migration, contract, recipient binding, wrong-recipient and
+cross-role denial, retry/replay, expiry, cancellation, transfer, exactly one
+owner, and immediate access-loss coverage.
+
+Android passes 12 unit tests, lint, debug APK assembly, UI-test APK assembly,
+and release assembly. No device or emulator is attached, so the connected UI
+suite has not executed; this remains an environment limitation rather than a
+product pass. Repository formatting, secret, safe-log, and local-isolation
+checks pass, and the OpenAPI JSON parses successfully.
+
+The Swift implementation cannot execute on this Windows workspace. The current
+runtime and actual iOS 17.5 simulator jobs, including unit/UI tests, masked
+secret handling, Debug/Release builds, and retained UI evidence, remain the
+next verification gate. No email, SMS, push, provider, cloud resource, consent
+grant, location, persistent relationship cache, real account, or spend was
+introduced.

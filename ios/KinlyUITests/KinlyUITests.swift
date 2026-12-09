@@ -43,6 +43,8 @@ final class KinlyUITests: XCTestCase {
         tabBar.buttons["Settings"].tap()
         XCTAssertTrue(app.staticTexts["Private circles"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["Membership does not enable location sharing."].exists)
+        XCTAssertTrue(app.buttons["Review invitation"].exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'secret-value'")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Sign in to manage private circles."].exists)
         XCTAssertFalse(app.staticTexts["Not available in this build"].exists)
         keepScreenshot(app, named: "Settings-portrait")

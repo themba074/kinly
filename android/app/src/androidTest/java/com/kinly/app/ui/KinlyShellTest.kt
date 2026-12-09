@@ -136,6 +136,7 @@ class KinlyShellTest {
 
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("Membership does not enable location sharing.").assertIsDisplayed()
+        composeRule.onNodeWithText("Review invitation").assertIsDisplayed()
         composeRule.onNodeWithText("Select circle").performScrollTo().performClick()
         assertEquals(circle.id, selected)
         composeRule.onNodeWithText("Delete circle").performScrollTo().performClick()

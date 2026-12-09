@@ -34,8 +34,10 @@ class IdentityConfiguration {
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/me", "/api/v1/devices").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/devices").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/circles").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/circles").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/circles", "/api/v1/circles/**")
+                        .authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/circles", "/api/v1/circles/**",
+                                "/api/v1/invitations/**").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/circles/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/circles/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/devices/**").authenticated()

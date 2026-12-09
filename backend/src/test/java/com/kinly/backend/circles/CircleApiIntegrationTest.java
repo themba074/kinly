@@ -211,6 +211,174 @@ class CircleApiIntegrationTest {
         mvc.perform(delete("/api/v1/circles/" + id)).andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/v1/circles/" + id + "/members/me"))
                 .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/circles/" + id + "/members"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/invitations/review").contentType("application/json")
+                        .content("{\"secret\":\"missing\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void invitationAcceptRoleTransferAndImmediateRemovalAreServerScoped() throws Exception {
+        UUID circleId = UUID.fromString(new JsonMapper()
+                .readTree(create("owner-e", UUID.randomUUID(), "Trusted adults"))
+                .path("id").asString());
+        UUID invitationRequest = UUID.randomUUID();
+        String inviteBody = mvc.perform(post("/api/v1/circles/" + circleId + "/invitations")
+                        .header("Authorization", "Bearer owner-e")
+                        .contentType("application/json")
+                        .content("{\"requestId\":\"" + invitationRequest
+                                + "\",\"intendedEmail\":\"RECIPIENT-E@example.invalid\"}"))
+                .andExpect(status().isCreated()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.state").value("PENDING"))
+                .andReturn().getResponse().getContentAsString();
+        JsonNode invite = new JsonMapper().readTree(inviteBody);
+        String secret = invite.path("secret").asString();
+        UUID invitationId = UUID.fromString(invite.path("id").asString());
+        assertThat(secret).hasSizeGreaterThanOrEqualTo(40);
+        assertThat(jdbc.queryForObject("SELECT secret_hash FROM circle_invitation WHERE id = ?",
+                String.class, invitationId)).doesNotContain(secret);
+
+        mvc.perform(post("/api/v1/circles/" + circleId + "/invitations")
+                        .header("Authorization", "Bearer owner-e")
+                        .contentType("application/json")
+                        .content("{\"requestId\":\"" + invitationRequest
+                                + "\",\"intendedEmail\":\"recipient-e@example.invalid\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.secret").isEmpty());
+
+        mvc.perform(post("/api/v1/invitations/review")
+                        .header("Authorization", "Bearer outsider-e")
+                        .contentType("application/json").content("{\"secret\":\"" + secret + "\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("INVITATION_UNAVAILABLE"));
+        mvc.perform(post("/api/v1/invitations/review")
+                        .header("Authorization", "Bearer recipient-e")
+                        .contentType("application/json").content("{\"secret\":\"" + secret + "\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.circleName").value("Trusted adults"))
+                .andExpect(jsonPath("$.role").value("MEMBER"));
+
+        UUID acceptRequest = UUID.randomUUID();
+        String acceptJson = "{\"requestId\":\"" + acceptRequest + "\",\"secret\":\""
+                + secret + "\"}";
+        mvc.perform(post("/api/v1/invitations/accept")
+                        .header("Authorization", "Bearer recipient-e")
+                        .contentType("application/json").content(acceptJson))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("MEMBER"));
+        mvc.perform(post("/api/v1/invitations/accept")
+                        .header("Authorization", "Bearer recipient-e")
+                        .contentType("application/json").content(acceptJson))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("MEMBER"));
+        mvc.perform(post("/api/v1/invitations/accept")
+                        .header("Authorization", "Bearer recipient-e")
+                        .contentType("application/json")
+                        .content("{\"requestId\":\"" + UUID.randomUUID()
+                                + "\",\"secret\":\"" + secret + "\"}"))
+                .andExpect(status().isNotFound());
+
+        UUID recipientId = jdbc.queryForObject(
+                "SELECT id FROM identity_account WHERE provider_subject = 'recipient-e'", UUID.class);
+        mvc.perform(patch("/api/v1/circles/" + circleId + "/members/" + recipientId)
+                        .header("Authorization", "Bearer owner-e")
+                        .contentType("application/json")
+                        .content("{\"requestId\":\"" + UUID.randomUUID()
+                                + "\",\"role\":\"ADMINISTRATOR\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("ADMINISTRATOR"));
+        mvc.perform(post("/api/v1/circles/" + circleId + "/ownership")
+                        .header("Authorization", "Bearer owner-e")
+                        .contentType("application/json")
+                        .content("{\"requestId\":\"" + UUID.randomUUID()
+                                + "\",\"newOwnerAccountId\":\"" + recipientId + "\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("OWNER"));
+
+        mvc.perform(delete("/api/v1/circles/" + circleId + "/members/me")
+                        .header("Authorization", "Bearer owner-e"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/circles/" + circleId + "/members")
+                        .header("Authorization", "Bearer owner-e"))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/circles/" + circleId + "/members")
+                        .header("Authorization", "Bearer recipient-e"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].role").value("OWNER"));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM circle_membership WHERE circle_id = ? "
+                + "AND state = 'ACTIVE' AND role = 'OWNER'", Integer.class, circleId)).isEqualTo(1);
+    }
+
+    @Test
+    void administratorCanRemoveMemberButCannotEscalateOrRemoveAdministrator() throws Exception {
+        UUID circleId = UUID.fromString(new JsonMapper()
+                .readTree(create("owner-f", UUID.randomUUID(), "Role boundaries"))
+                .path("id").asString());
+        mvc.perform(get("/api/v1/circles").header("Authorization", "Bearer admin-f"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/circles").header("Authorization", "Bearer member-f"))
+                .andExpect(status().isOk());
+        UUID adminId = jdbc.queryForObject(
+                "SELECT id FROM identity_account WHERE provider_subject = 'admin-f'", UUID.class);
+        UUID memberId = jdbc.queryForObject(
+                "SELECT id FROM identity_account WHERE provider_subject = 'member-f'", UUID.class);
+        jdbc.update("INSERT INTO circle_membership "
+                        + "(circle_id, account_id, role, state, joined_at) VALUES (?, ?, 'ADMINISTRATOR', 'ACTIVE', now())",
+                circleId, adminId);
+        jdbc.update("INSERT INTO circle_membership "
+                        + "(circle_id, account_id, role, state, joined_at) VALUES (?, ?, 'MEMBER', 'ACTIVE', now())",
+                circleId, memberId);
+
+        mvc.perform(patch("/api/v1/circles/" + circleId + "/members/" + memberId)
+                        .header("Authorization", "Bearer admin-f")
+                        .contentType("application/json")
+                        .content("{\"requestId\":\"" + UUID.randomUUID()
+                                + "\",\"role\":\"ADMINISTRATOR\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/v1/circles/" + circleId + "/members/" + adminId)
+                        .header("Authorization", "Bearer admin-f"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/v1/circles/" + circleId + "/members/" + memberId)
+                        .header("Authorization", "Bearer admin-f"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/circles/" + circleId + "/members")
+                        .header("Authorization", "Bearer member-f"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void expiredAndCancelledInvitationsCannotBeReviewed() throws Exception {
+        UUID circleId = UUID.fromString(new JsonMapper()
+                .readTree(create("owner-g", UUID.randomUUID(), "Expiry"))
+                .path("id").asString());
+        JsonNode expired = invite(circleId, "owner-g", "recipient-g@example.invalid");
+        UUID expiredId = UUID.fromString(expired.path("id").asString());
+        jdbc.update("UPDATE circle_invitation SET created_at = now() - interval '8 days', "
+                + "expires_at = now() - interval '1 day' WHERE id = ?", expiredId);
+        mvc.perform(post("/api/v1/invitations/review")
+                        .header("Authorization", "Bearer recipient-g")
+                        .contentType("application/json")
+                        .content("{\"secret\":\"" + expired.path("secret").asString() + "\"}"))
+                .andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("SELECT state FROM circle_invitation WHERE id = ?",
+                String.class, expiredId)).isEqualTo("EXPIRED");
+
+        JsonNode cancelled = invite(circleId, "owner-g", "second-g@example.invalid");
+        UUID cancelledId = UUID.fromString(cancelled.path("id").asString());
+        mvc.perform(delete("/api/v1/circles/" + circleId + "/invitations/" + cancelledId)
+                        .header("Authorization", "Bearer owner-g"))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/v1/invitations/review")
+                        .header("Authorization", "Bearer second-g")
+                        .contentType("application/json")
+                        .content("{\"secret\":\"" + cancelled.path("secret").asString() + "\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    private JsonNode invite(UUID circleId, String token, String email) throws Exception {
+        String body = mvc.perform(post("/api/v1/circles/" + circleId + "/invitations")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content("{\"requestId\":\"" + UUID.randomUUID()
+                                + "\",\"intendedEmail\":\"" + email + "\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return new JsonMapper().readTree(body);
     }
 
     private String create(String token, UUID requestId, String name) throws Exception {
