@@ -1,10 +1,10 @@
 # Kinly Feature Roadmap
 
 **Status:** Active delivery plan  
-**Last updated:** 9 December 2026
-**Current feature:** None - Feature 2B is complete
-**Current work package:** None - awaiting the single Feature 2C proposal and approval
-**Immediate next action:** present the bounded Feature 2C proposal and wait for explicit feature approval before implementation
+**Last updated:** 14 December 2026
+**Current feature:** 2C - visible adult sharing controls are proposed and awaiting approval
+**Current work package:** Proposal and approval only
+**Immediate next action:** review `docs/proposals/2c-visible-adult-sharing-controls.md` and wait for one explicit Feature 2C approval before implementation
 **Next planned feature:** 2C - give each adult member visible sharing controls
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
@@ -372,7 +372,7 @@ they would imply unapproved providers, retention, and backend behaviour.
 |---|---|---|---|
 | 2A | Create, rename, list, select, leave, and delete a private circle. | Circle-scoped backend and mobile states pass empty/error, ownership, last-owner, leave/delete confirmation, audit, authorization, and cross-circle denial tests. Destructive states are recoverable where policy allows, and no location data is shown. | **Complete** |
 | 2B | Invite a member and manage membership. | Create, cancel, expire, accept, leave, remove, and administrator-transfer flows pass replay, last-admin, immediate access-loss, cache, and audit tests. | **Complete** |
-| 2C | Give each adult member visible sharing controls. | Grant, pause, resume, precise/approximate, expiry, audience visibility, and mobile accessibility pass; only the subject can change their grant. No location is collected yet. | Planned |
+| 2C | Give each adult member visible sharing controls. | Grant, pause, resume, precise/approximate, expiry, audience visibility, and mobile accessibility pass; only the subject can change their grant. No location is collected yet. | **Proposed** |
 | 2D | Harden consent and membership revocation. | Concurrent read/revoke, removed-member, cross-circle, expired-grant, cache invalidation, and abuse-case tests prove future access stops immediately. | Planned |
 
 #### 2A close-out - private circle lifecycle
