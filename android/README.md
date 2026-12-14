@@ -139,6 +139,13 @@ and audience state stays in memory and is cleared on logout or lost context.
 The card truthfully states that this build collects no location and requests no
 location permission; role management cannot change another adult's choice.
 
+Feature 3D adds the foreground-only location permission/state boundary. The
+manifest declares coarse/fine permissions, but `ForegroundLocationViewModel`
+requests no permission by itself: the host must explain the value first and
+pass the platform result. Denied permission, membership loss, offline, and
+unavailable states fail closed; samples stay in memory and no background work
+starts. HTTP wiring and map presentation remain subsequent 3D packages.
+
 The provider settings are supplied only as Gradle properties for an approved
 environment:
 

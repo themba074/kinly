@@ -3,8 +3,8 @@
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
 **Current feature:** 3D - authorised foreground location is approved and in progress
-**Current work package:** Backend contract, latest-sample ingestion, and authorization tests
-**Immediate next action:** run native Android/iOS foreground permission and state packages, then integration verification
+**Current work package:** Native foreground permission/state models
+**Immediate next action:** wire the approved native models to the location API, then run integration and accessibility verification
 **Next planned feature:** 3D - share and view one authorised foreground location
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
@@ -543,8 +543,9 @@ ordering protection, server-side approximate responses, no-store headers, and
 safe audit outcomes. The integration test covers accepted, duplicate, stale,
 approximate, and post-pause denial behavior. OpenAPI now documents both
 operations and safe errors. Backend verification passes 44 tests with zero
-failures/skips; Android/iOS permission, lifecycle, accessibility, and physical
-device packages remain next.
+failures/skips. Android foreground state tests and lint pass; iOS compilation
+and simulator tests are unverified on this Windows host. Native API wiring,
+accessibility, and physical-device packages remain in progress.
 | 3E | Buffer and ingest location while temporarily offline. | Batch limits, local encryption decision, retry, duplicate, order, invalid sample, consent change, reboot, logout deletion, and retention tests pass on the backend and both clients. | Planned |
 | 3F | Receive live authorised member updates across all of the viewer's circles. | Home defaults to All circles, returns each authorised person once across overlapping memberships, supports optional circle filtering, and passes WebSocket authorization, audience isolation, reconnect, revoke, order, backpressure, stale/offline fallback, accessibility, client lifecycle, and safe-log tests. | Planned |
 | 3G | Collect background location on Android using an approved adaptive policy. | Proposal is approved first; physical-device tests cover foreground service, Doze, reboot, restriction, low power, offline, revoke, kill switch, and measured battery/data use. | Planned |

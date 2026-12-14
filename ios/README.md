@@ -39,6 +39,13 @@ expansion confirmation, and immediate pause. The state stays in memory and is
 cleared with session or circle context. The UI requests no location permission,
 collects no location, and does not let a circle role override another adult.
 
+Feature 3D adds a Core Location-backed foreground state boundary through
+`ForegroundLocationModel`. Reduced accuracy is accepted as a truthful platform
+state, denial explains the value before any request, membership loss clears the
+state, and no background mode or persistent sample is introduced. HTTP upload
+wiring and map presentation remain subsequent 3D packages; simulator,
+physical-device, and interactive VoiceOver verification are still required.
+
 ## Build and test
 
 The project requires macOS with stable Xcode. From the repository root:
