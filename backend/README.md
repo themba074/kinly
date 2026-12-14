@@ -105,6 +105,13 @@ cross-circle decisions therefore fail closed in their authoritative database
 order. No Redis authorization cache is added; PostgreSQL remains authoritative
 until a measured downstream consumer requires bounded derived state.
 
+Feature 3A defines the server-owned approximation contract without wiring a
+location endpoint or collecting coordinates. `ServerApproximationTransform`
+uses a deterministic 1,000-metre Web Mercator grid, returns the cell centre and
+an uncertainty radius that includes source accuracy, and rejects invalid or
+unsafe coordinates. Authorization must precede this transform; Feature 3D owns
+the endpoint, ingestion, freshness, and native presentation integration.
+
 The credentials in `compose.yaml` are fixed local-development values, not
 production secrets. Production configuration must use AWS Secrets Manager or
 another approved secret source.
