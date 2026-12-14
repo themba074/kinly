@@ -3,8 +3,8 @@
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
 **Current feature:** 2D - consent and membership revocation hardening is approved and in progress
-**Current work package:** Server-side transaction ordering and authorization race tests
-**Immediate next action:** run the targeted backend race/revocation suite, then proceed through platform state verification and close-out documentation
+**Current work package:** Native session/membership-loss state verification and close-out documentation
+**Immediate next action:** record platform state evidence, run the available regression checks, and prepare the 2D close-out
 **Next planned feature:** 2D - harden consent and membership revocation
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
@@ -383,12 +383,15 @@ Redis or mobile authorization cache is introduced. The Consent integration
 suite passes with the post-pause authorization denial, concurrent same-version
 mutation serialization, and existing removed, expired, stale-version, retry,
 cross-circle, and safe-audit cases. The full backend suite passes all 39 tests
-with zero failures or skips. Android passes
-its 15 unit tests and lint regression checks. Native UI behavior is unchanged
-because 2D's first package is server-side ordering; platform state remains
-truthful and in-memory only. Concurrent physical-device and interactive
-accessibility review remain unverified. The next package is the explicit race
-matrix and abuse-case expansion before feature close-out.
+with zero failures or skips. Android passes its 15 unit tests and lint
+regression checks. Repository guardrails and Backend verification CI for commit
+`74796276a5d0194e2d8c0d675023b7e8673139eb` passed. Native UI behavior is
+unchanged because 2D's first package is server-side ordering; platform state
+remains truthful and in-memory only. Android and iOS models clear sensitive
+audience state and fail closed on session or membership loss. iOS simulator and
+physical-device execution is unavailable on this Windows host; concurrent
+physical-device and interactive accessibility review remain unverified. The
+next package is platform-state evidence and close-out.
 
 #### 2C close-out - visible adult sharing controls
 
