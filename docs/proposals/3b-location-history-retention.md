@@ -1,6 +1,6 @@
 # Feature 3B proposal - location-history retention and backup expiry
 
-**Status:** Proposed - awaiting explicit approval
+**Status:** Approved - policy implementation in progress
 **Date:** 2026-12-14
 **Roadmap ID:** 3B
 

@@ -163,6 +163,9 @@ user's IANA timezone separately.
 - Partition location history by time after volume measurements justify the
   operational cost; design queries and retention so partitioning remains easy.
 - Keep `latest_location` separate from history for predictable live reads.
+- Apply the approved 30-day history deadline to precise samples, latest state,
+  derivatives, exports, and caches; backups have a maximum 35-day residual
+  window and must filter expired rows before restore becomes readable (ADR 0005).
 - Index subject/time and authorised place queries; never provide unrestricted
   proximity search across users.
 - Encryption at rest is necessary but not sufficient. Consider application- or

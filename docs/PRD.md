@@ -260,7 +260,9 @@ dialler for emergency services. MVP Kinly does not claim to dispatch responders.
 - Provide export and deletion-request workflows.
 - Make deletion verifiable across primary storage, caches, derived views, and
   documented backup expiry.
-- Default retention remains an open decision requiring an ADR and legal review.
+- Default retention is 30 days under ADR 0005; backups may retain expired data
+  for at most 35 days while restore filtering and legal/privacy review remain
+  required before real-user launch.
 
 ### 7.11 Audit and support access
 
