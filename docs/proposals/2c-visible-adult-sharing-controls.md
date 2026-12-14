@@ -1,6 +1,6 @@
 # Feature 2C proposal - visible adult sharing controls
 
-**Status:** Approved - implementation in progress
+**Status:** Complete - local MVP boundary
 **Date:** 2026-12-14  
 **Roadmap ID:** 2C
 
@@ -14,10 +14,13 @@ Settings flow, and iOS Settings flow are implemented locally. The Docker-backed
 backend suite passes all 38 tests. Android passes all 15 unit tests, lint, debug
 and UI-test APK assembly, and release assembly. Contract parsing and repository
 guardrails pass. The first iOS Actions run found a duplicate test-only
-`@MainActor` annotation before execution; the redundant annotation is removed
-locally pending an approved repair push. Android connected execution,
-physical-device accessibility, interactive TalkBack, and interactive VoiceOver
-remain unverified. No merge is included in this implementation approval.
+`@MainActor` annotation before execution; repair commit `dee0f43` removed it.
+After the approved push, repository guardrails passed in run `49274709336`, and
+both current-runtime and iOS 17.5 simulator verification passed in run
+`49274709410`. Android connected execution, physical-device accessibility,
+interactive TalkBack, and interactive VoiceOver remain unverified. Feature 2C
+is complete within its local synthetic boundary; Feature 2D remains planned and
+requires its own proposal and approval.
 
 ## User outcome and boundary
 

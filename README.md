@@ -94,9 +94,10 @@ feature, work package, and next action are maintained only in the header of
 backend, Android, and iOS. Feature 2B's local adult invitation and membership
 lifecycle passed backend, Android, current-runtime iOS, iOS 17.5, and repository
 CI. Android connected UI, physical-device review, and interactive VoiceOver
-remain unverified. Feature 2C is approved and in progress across the contract,
-backend, Android, iOS, verification, and documentation packages. Its saved
-adult sharing choice collects no location and requests no location permission.
+remain unverified. Feature 2C is complete across the contract, backend,
+Android, iOS, verification, and documentation packages. Its saved adult sharing
+choice collects no location and requests no location permission. Feature 2D
+remains planned and unapproved.
 Managed-provider verification remains gated by the
 ZAR 0 boundary. Real hosted identity, consent, location, notification,
 safety, and AWS behaviour remain unimplemented.

@@ -2,10 +2,10 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
-**Current feature:** 2C - visible adult sharing controls are approved and in progress
-**Current work package:** iOS CI repair and close-out evidence
-**Immediate next action:** request explicit approval to push the local iOS actor-annotation repair on `main`, then rerun current-runtime and iOS 17.5 simulator verification before close-out
-**Next planned feature:** 2C - give each adult member visible sharing controls
+**Current feature:** 2C - visible adult sharing controls are complete
+**Current work package:** Close-out recorded; no next feature approved
+**Immediate next action:** wait for explicit approval before proposing Feature 2D
+**Next planned feature:** 2D - harden consent and membership revocation
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
 This is Kinly's single delivery-planning document. The PRD defines what the
@@ -372,10 +372,10 @@ they would imply unapproved providers, retention, and backend behaviour.
 |---|---|---|---|
 | 2A | Create, rename, list, select, leave, and delete a private circle. | Circle-scoped backend and mobile states pass empty/error, ownership, last-owner, leave/delete confirmation, audit, authorization, and cross-circle denial tests. Destructive states are recoverable where policy allows, and no location data is shown. | **Complete** |
 | 2B | Invite a member and manage membership. | Create, cancel, expire, accept, leave, remove, and administrator-transfer flows pass replay, last-admin, immediate access-loss, cache, and audit tests. | **Complete** |
-| 2C | Give each adult member visible sharing controls. | Grant, pause, resume, precise/approximate, expiry, audience visibility, and mobile accessibility pass; only the subject can change their grant. No location is collected yet. | **In progress** |
+| 2C | Give each adult member visible sharing controls. | Grant, pause, resume, precise/approximate, expiry, audience visibility, and mobile accessibility pass; only the subject can change their grant. No location is collected yet. | **Complete** |
 | 2D | Harden consent and membership revocation. | Concurrent read/revoke, removed-member, cross-circle, expired-grant, cache invalidation, and abuse-case tests prove future access stops immediately. | Planned |
 
-#### 2C implementation evidence - pending repository CI
+#### 2C close-out - visible adult sharing controls
 
 The local Feature 2C slice now includes the versioned subject-owned Consent
 contract, Flyway V6 grant/audience/idempotency schema, a public Circles
@@ -394,9 +394,11 @@ formatting, secret, safe-log, and local-isolation guardrails pass. Android
 connected execution, physical-device review, and interactive TalkBack and
 VoiceOver remain unverified. iOS Actions run `49271475777` found a duplicate
 `@MainActor` annotation in the new sharing-model test before tests could
-execute. The redundant annotation is removed locally; current-runtime and
-actual iOS 17.5 simulator verification remain pending an approved repair push
-and CI rerun. Feature 2C is not complete until those results are recorded.
+execute. Repair commit `dee0f43` removed it. After the approved push,
+repository guardrails run `49274709336` passed; both current-runtime iOS and
+actual iOS 17.5 boundary verification passed in run `49274709410`. Android
+connected execution, physical-device review, and interactive TalkBack and
+VoiceOver remain unverified. Feature 2D remains planned and unapproved.
 
 #### 2A close-out - private circle lifecycle
 

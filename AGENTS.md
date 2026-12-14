@@ -277,9 +277,10 @@ No cloud deployment or real identity, consent, location, notification, or
 safety feature exists. Features 2A and 2B are complete for the local synthetic
 circle and adult invitation/membership boundary. Backend, Android, current-iOS,
 iOS 17.5, and repository CI pass for 2B; Android connected UI, physical-device
-review, and interactive VoiceOver remain unverified. Feature 2C is approved and
-in progress; its local consent boundary and native controls collect no location
-and request no location permission. The backend identity behavior uses
+review, and interactive VoiceOver remain unverified. Feature 2C is complete
+within its local synthetic consent boundary; its native controls collect no
+location and request no location permission. Feature 2D remains planned and
+unapproved. The backend identity behavior uses
 synthetic local tests and fails closed without provider configuration.
 
 `docs/FEATURE_ROADMAP.md` is the single delivery plan. Keep only one feature in
