@@ -2,9 +2,9 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
-**Current feature:** 3C - maps, geocoding, and routing provider boundary is complete
-**Current work package:** None - 3C provider-neutral boundary closed out
-**Immediate next action:** prepare the 3D proposal; do not implement until separately approved
+**Current feature:** 3D - authorised foreground location is proposed and awaiting approval
+**Current work package:** Proposal and contract/authorization scope
+**Immediate next action:** obtain explicit approval for the bounded 3D proposal before writing location ingestion or permission code
 **Next planned feature:** 3D - share and view one authorised foreground location
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
@@ -533,7 +533,7 @@ ADR 0002's ZAR 0 ceiling remains active. Repository guardrails run
 Provider selection, account creation, SDK integration, and map UI remain
 deferred until a separately approved cost/privacy/residency amendment. Feature
 3D requires a new proposal and explicit approval.
-| 3D | Share and view one authorised foreground location. | Validated, idempotent, order-safe ingestion; authorised latest read; approved retention and server approximation; Android/iOS contextual permission and map/card states; freshness and uncertainty; and cross-circle/consent denial tests pass. | Planned |
+| 3D | Share and view one authorised foreground location. | Validated, idempotent, order-safe ingestion; authorised latest read; approved retention and server approximation; Android/iOS contextual permission and map/card states; freshness and uncertainty; and cross-circle/consent denial tests pass. | **Proposed** |
 | 3E | Buffer and ingest location while temporarily offline. | Batch limits, local encryption decision, retry, duplicate, order, invalid sample, consent change, reboot, logout deletion, and retention tests pass on the backend and both clients. | Planned |
 | 3F | Receive live authorised member updates across all of the viewer's circles. | Home defaults to All circles, returns each authorised person once across overlapping memberships, supports optional circle filtering, and passes WebSocket authorization, audience isolation, reconnect, revoke, order, backpressure, stale/offline fallback, accessibility, client lifecycle, and safe-log tests. | Planned |
 | 3G | Collect background location on Android using an approved adaptive policy. | Proposal is approved first; physical-device tests cover foreground service, Doze, reboot, restriction, low power, offline, revoke, kill switch, and measured battery/data use. | Planned |
