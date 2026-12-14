@@ -3,8 +3,8 @@
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
 **Current feature:** 2C - visible adult sharing controls are approved and in progress
-**Current work package:** Repository CI and close-out evidence
-**Immediate next action:** request explicit approval to push the locally verified Feature 2C commits on `main`, then use repository CI to verify both iOS simulator jobs and the complete integration before close-out
+**Current work package:** iOS CI repair and close-out evidence
+**Immediate next action:** request explicit approval to push the local iOS actor-annotation repair on `main`, then rerun current-runtime and iOS 17.5 simulator verification before close-out
 **Next planned feature:** 2C - give each adult member visible sharing controls
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
@@ -392,9 +392,11 @@ retry. Android passes all 15 unit tests, lint, debug APK assembly, UI-test APK
 assembly, and release assembly. The OpenAPI JSON parses and repository
 formatting, secret, safe-log, and local-isolation guardrails pass. Android
 connected execution, physical-device review, and interactive TalkBack and
-VoiceOver remain unverified. iOS compilation, unit/UI tests, current-runtime
-simulator, and actual iOS 17.5 simulator verification remain pending repository
-CI; 2C is not complete until those results are recorded.
+VoiceOver remain unverified. iOS Actions run `49271475777` found a duplicate
+`@MainActor` annotation in the new sharing-model test before tests could
+execute. The redundant annotation is removed locally; current-runtime and
+actual iOS 17.5 simulator verification remain pending an approved repair push
+and CI rerun. Feature 2C is not complete until those results are recorded.
 
 #### 2A close-out - private circle lifecycle
 

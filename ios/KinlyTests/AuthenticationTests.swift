@@ -193,7 +193,6 @@ final class CircleModelTests: XCTestCase {
 }
 
 @MainActor
-@MainActor
 final class SharingModelTests: XCTestCase {
     func testLoadsActivatesAndPausesSubjectsChoice() async {
         let service = FakeSharingService()

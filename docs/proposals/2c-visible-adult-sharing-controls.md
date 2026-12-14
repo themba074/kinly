@@ -13,10 +13,11 @@ subject-owned REST controls, Circles application-service boundary, Android
 Settings flow, and iOS Settings flow are implemented locally. The Docker-backed
 backend suite passes all 38 tests. Android passes all 15 unit tests, lint, debug
 and UI-test APK assembly, and release assembly. Contract parsing and repository
-guardrails pass. iOS compilation and simulator tests require repository CI from
-this Windows host. Android connected execution, physical-device accessibility,
-interactive TalkBack, and interactive VoiceOver remain unverified. No branch
-push or merge is included in this implementation approval.
+guardrails pass. The first iOS Actions run found a duplicate test-only
+`@MainActor` annotation before execution; the redundant annotation is removed
+locally pending an approved repair push. Android connected execution,
+physical-device accessibility, interactive TalkBack, and interactive VoiceOver
+remain unverified. No merge is included in this implementation approval.
 
 ## User outcome and boundary
 
