@@ -380,9 +380,10 @@ they would imply unapproved providers, retention, and backend behaviour.
 The first approved 2D package locks the current Consent grant row before
 authorization or expiry normalization. PostgreSQL remains authoritative; no
 Redis or mobile authorization cache is introduced. The Consent integration
-suite passes with the post-pause authorization denial and existing removed,
-expired, stale-version, retry, cross-circle, and safe-audit cases. The full
-backend suite passes all 38 tests with zero failures or skips. Android passes
+suite passes with the post-pause authorization denial, concurrent same-version
+mutation serialization, and existing removed, expired, stale-version, retry,
+cross-circle, and safe-audit cases. The full backend suite passes all 39 tests
+with zero failures or skips. Android passes
 its 15 unit tests and lint regression checks. Native UI behavior is unchanged
 because 2D's first package is server-side ordering; platform state remains
 truthful and in-memory only. Concurrent physical-device and interactive

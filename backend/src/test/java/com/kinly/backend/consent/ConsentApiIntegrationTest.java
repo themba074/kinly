@@ -12,7 +12,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.kinly.backend.consent.SharingAuthorizationService;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -260,6 +264,46 @@ class ConsentApiIntegrationTest {
                         .content(change(UUID.randomUUID(), 0, "ACTIVE", "PRECISE", null, null, false)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("AUDIENCE_CONFIRMATION_REQUIRED"));
+    }
+
+    @Test
+    void concurrentSameVersionMutationsSerializeWithoutResurrection() throws Exception {
+        UUID circleId = createCircle("consent-owner-race", "Race adults");
+        UUID memberId = addMember(circleId, "consent-member-race", "MEMBER");
+        mvc.perform(put(path(circleId)).header("Authorization", bearer("consent-owner-race"))
+                        .contentType("application/json")
+                        .content(change(UUID.randomUUID(), 0, "ACTIVE", "PRECISE", null, null, true)))
+                .andExpect(status().isOk());
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            Future<Integer> pause = executor.submit(() -> mvc.perform(
+                    put(path(circleId)).header("Authorization", bearer("consent-owner-race"))
+                            .contentType("application/json")
+                            .content(change(UUID.randomUUID(), 1, "PAUSED", null, null, null, false)))
+                    .andReturn().getResponse().getStatus());
+            Future<Integer> staleResume = executor.submit(() -> mvc.perform(
+                    put(path(circleId)).header("Authorization", bearer("consent-owner-race"))
+                            .contentType("application/json")
+                            .content(change(UUID.randomUUID(), 1, "ACTIVE", "APPROXIMATE",
+                                    null, null, true)))
+                    .andReturn().getResponse().getStatus());
+
+            int first = pause.get();
+            int second = staleResume.get();
+            assertThat(List.of(first, second)).containsExactlyInAnyOrder(200, 409);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        String current = mvc.perform(get(path(circleId))
+                        .header("Authorization", bearer("consent-owner-race")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2))
+                .andReturn().getResponse().getContentAsString();
+        boolean active = new JsonMapper().readTree(current).path("state").asText()
+                .equals("ACTIVE");
+        assertThat(authorization.authorize(accountId("consent-owner-race"), memberId, circleId,
+                "LIVE_LOCATION").isPresent()).isEqualTo(active);
     }
 
     private UUID createCircle(String token, String name) throws Exception {
