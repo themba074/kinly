@@ -1,6 +1,6 @@
 # Feature 3C proposal - maps, geocoding, and routing provider boundary
 
-**Status:** Proposed - awaiting explicit approval
+**Status:** Complete - provider-neutral boundary
 **Date:** 2026-12-14
 **Roadmap ID:** 3C
 
