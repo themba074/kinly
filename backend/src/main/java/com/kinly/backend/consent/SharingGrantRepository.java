@@ -20,6 +20,14 @@ class SharingGrantRepository {
                 .stream().findFirst();
     }
 
+    Optional<GrantRow> findForUpdate(UUID subjectId, UUID circleId) {
+        return jdbc.query("SELECT id, subject_account_id, circle_id, state, precision, "
+                        + "expires_at, expiry_timezone, version, created_at, updated_at "
+                        + "FROM sharing_grant WHERE subject_account_id = ? AND circle_id = ? "
+                        + "FOR UPDATE",
+                (rs, row) -> grant(rs), subjectId, circleId).stream().findFirst();
+    }
+
     GrantRow ensureAndLock(UUID subjectId, UUID circleId) {
         jdbc.update("INSERT INTO sharing_grant "
                         + "(id, subject_account_id, circle_id, purpose, state, precision, "

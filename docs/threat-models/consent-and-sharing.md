@@ -1,6 +1,6 @@
 # Consent and sharing threat model
 
-**Status:** Feature 2C implementation baseline
+**Status:** Features 2C-2D implementation baseline
 **Last reviewed:** 14 December 2026
 
 ## Scope and assets
@@ -32,6 +32,22 @@ account IDs are derived server-side and never accepted from a client.
 | Offline state appears current | Persist no grant or audience on mobile and show unavailable on an offline cold start. |
 | Consent mutation abuse | Bound DTOs and audience reads, use the authenticated mutation rate limit, fail closed if rate-limit state is unavailable, and expose only stable safe errors. |
 | Partial grant/audience/audit update | Change current grant, audience snapshot, idempotency evidence, and privacy-safe audit entry in one database transaction. |
+
+## Feature 2D hardening
+
+Consent authorization and grant reads lock the current grant row before expiry
+normalization or audience evaluation. This makes pause, expiry, and
+authorization decisions serialize on the PostgreSQL grant row. Membership is
+still re-read through the public Circles boundary in the same transaction, so a
+removed or departed member cannot qualify after the membership change is
+authoritative. No Redis or mobile authorization cache is introduced in 2D;
+authoritative database reads are the invalidation strategy until a measured
+downstream consumer requires bounded derived state.
+
+The race matrix covers authorization versus pause, expiry, removal, stale
+version retry, cross-circle identifiers, and rapid replay. A winning revocation
+cannot be resurrected by a prior request because the grant version and durable
+request evidence remain monotonic.
 
 ## Residual and deferred risk
 

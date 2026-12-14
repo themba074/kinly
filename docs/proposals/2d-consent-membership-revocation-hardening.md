@@ -1,8 +1,10 @@
 # Feature 2D proposal - consent and membership revocation hardening
 
-**Status:** Proposed - awaiting implementation approval
+**Status:** Approved - implementation in progress
 **Date:** 2026-12-14
 **Roadmap ID:** 2D
+
+The user approved this complete bounded proposal on 14 December 2026.
 
 ## User outcome and boundary
 

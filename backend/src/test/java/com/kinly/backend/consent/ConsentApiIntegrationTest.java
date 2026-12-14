@@ -129,6 +129,9 @@ class ConsentApiIntegrationTest {
                 .andExpect(jsonPath("$.version").value(3))
                 .andExpect(jsonPath("$.authorizedAudience.length()").value(0));
 
+        assertThat(authorization.authorize(accountId("consent-owner-a"), memberId, circleId,
+                "LIVE_LOCATION")).isEmpty();
+
         mvc.perform(put(path(circleId)).header("Authorization", bearer("consent-owner-a"))
                         .contentType("application/json").content(activation))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.state").value("ACTIVE"))

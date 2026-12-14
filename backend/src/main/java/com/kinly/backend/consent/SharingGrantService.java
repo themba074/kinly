@@ -38,7 +38,7 @@ public class SharingGrantService implements SharingAuthorizationService {
     public GrantView get(Jwt jwt, UUID circleId) {
         UUID subjectId = accounts.requireAccountId(jwt);
         requireMembership(subjectId, circleId, "SHARING_GRANT_VIEW");
-        Optional<SharingGrantRepository.GrantRow> stored = grants.find(subjectId, circleId);
+        Optional<SharingGrantRepository.GrantRow> stored = grants.findForUpdate(subjectId, circleId);
         SharingGrantRepository.GrantRow row = stored.map(value -> expireIfNeeded(subjectId, value))
                 .orElse(null);
         audit.record(subjectId, "SHARING_GRANT_VIEW", "SHARING_GRANT",
@@ -95,7 +95,7 @@ public class SharingGrantService implements SharingAuthorizationService {
                 || memberships.activeMembership(circleId, viewerAccountId).isEmpty()) {
             return Optional.empty();
         }
-        SharingGrantRepository.GrantRow row = grants.find(subjectAccountId, circleId)
+        SharingGrantRepository.GrantRow row = grants.findForUpdate(subjectAccountId, circleId)
                 .map(value -> expireIfNeeded(subjectAccountId, value)).orElse(null);
         if (row == null || !"ACTIVE".equals(row.state())
                 || !grants.audienceIds(row.id()).contains(viewerAccountId)) {

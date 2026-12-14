@@ -98,6 +98,13 @@ to qualify immediately. Responses are `no-store` and explicitly report
 `locationCollectionActive: false`. No coordinate, location permission, cache,
 live channel, notification, provider, or cloud resource is introduced.
 
+Feature 2D hardens the Consent boundary by locking the current grant row before
+authorization or expiry normalization and re-reading active membership in the
+same transaction. Pause, expiry, removal, stale-version retry, and
+cross-circle decisions therefore fail closed in their authoritative database
+order. No Redis authorization cache is added; PostgreSQL remains authoritative
+until a measured downstream consumer requires bounded derived state.
+
 The credentials in `compose.yaml` are fixed local-development values, not
 production secrets. Production configuration must use AWS Secrets Manager or
 another approved secret source.
