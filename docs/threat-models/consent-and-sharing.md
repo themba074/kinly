@@ -1,6 +1,6 @@
 # Consent and sharing threat model
 
-**Status:** Features 2C-2D implementation baseline
+**Status:** Features 2C-2D implementation baseline; 2D complete for local MVP boundary
 **Last reviewed:** 14 December 2026
 
 ## Scope and assets

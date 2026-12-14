@@ -1,6 +1,6 @@
 # Feature 2D proposal - consent and membership revocation hardening
 
-**Status:** Approved - implementation in progress
+**Status:** Complete - local MVP boundary
 **Date:** 2026-12-14
 **Roadmap ID:** 2D
 

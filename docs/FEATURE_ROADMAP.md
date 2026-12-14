@@ -2,10 +2,10 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
-**Current feature:** 2D - consent and membership revocation hardening is approved and in progress
-**Current work package:** Native session/membership-loss state verification and close-out documentation
-**Immediate next action:** record platform state evidence, run the available regression checks, and prepare the 2D close-out
-**Next planned feature:** 2D - harden consent and membership revocation
+**Current feature:** 2D - consent and membership revocation hardening is complete
+**Current work package:** None - 2D closed out
+**Immediate next action:** prepare the 3A proposal; do not implement until separately approved
+**Next planned feature:** 3A - approve the server-side approximation algorithm
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
 This is Kinly's single delivery-planning document. The PRD defines what the
@@ -373,7 +373,7 @@ they would imply unapproved providers, retention, and backend behaviour.
 | 2A | Create, rename, list, select, leave, and delete a private circle. | Circle-scoped backend and mobile states pass empty/error, ownership, last-owner, leave/delete confirmation, audit, authorization, and cross-circle denial tests. Destructive states are recoverable where policy allows, and no location data is shown. | **Complete** |
 | 2B | Invite a member and manage membership. | Create, cancel, expire, accept, leave, remove, and administrator-transfer flows pass replay, last-admin, immediate access-loss, cache, and audit tests. | **Complete** |
 | 2C | Give each adult member visible sharing controls. | Grant, pause, resume, precise/approximate, expiry, audience visibility, and mobile accessibility pass; only the subject can change their grant. No location is collected yet. | **Complete** |
-| 2D | Harden consent and membership revocation. | Concurrent read/revoke, removed-member, cross-circle, expired-grant, cache invalidation, and abuse-case tests prove future access stops immediately. | **In progress** |
+| 2D | Harden consent and membership revocation. | Concurrent read/revoke, removed-member, cross-circle, expired-grant, cache invalidation, and abuse-case tests prove future access stops immediately. | **Complete** |
 
 #### 2D implementation evidence - backend ordering package
 
@@ -391,7 +391,8 @@ remains truthful and in-memory only. Android and iOS models clear sensitive
 audience state and fail closed on session or membership loss. iOS simulator and
 physical-device execution is unavailable on this Windows host; concurrent
 physical-device and interactive accessibility review remain unverified. The
-next package is platform-state evidence and close-out.
+Feature 2D is complete within the approved local boundary. The next planned
+feature is 3A; its proposal and explicit approval are still required.
 
 #### 2C close-out - visible adult sharing controls
 
