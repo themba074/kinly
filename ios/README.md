@@ -32,6 +32,13 @@ member removal, role changes, cancellation, and ownership transfer remain
 server-owned and use native confirmation. No notification or delivery provider,
 location access, consent grant, or persistent relationship cache is added.
 
+Feature 2C adds a separate subject-owned sharing card for the selected active
+circle. It shows paused/active state, approximate or precise choice, ongoing or
+one/eight/24-hour duration, confirmed and newly eligible audiences, native
+expansion confirmation, and immediate pause. The state stays in memory and is
+cleared with session or circle context. The UI requests no location permission,
+collects no location, and does not let a circle role override another adult.
+
 ## Build and test
 
 The project requires macOS with stable Xcode. From the repository root:

@@ -24,6 +24,7 @@ struct KinlyRootView: View {
     @ObservedObject var statusModel: BackendStatusModel
     @ObservedObject var authModel: AuthModel
     @ObservedObject var circleModel: CircleModel
+    @ObservedObject var sharingModel: SharingModel
     @State private var selection = PrimaryDestination.home
 
     var body: some View {
@@ -52,7 +53,7 @@ struct KinlyRootView: View {
             }
 
             NavigationStack {
-                CircleManagementView(model: circleModel)
+                CircleManagementView(model: circleModel, sharingModel: sharingModel)
                     .kinlyNavigationTitle()
             }
             .tabItem {
@@ -61,6 +62,20 @@ struct KinlyRootView: View {
             .tag(PrimaryDestination.settings)
         }
         .tint(.kinlyOcean700)
+        .task(id: selectedCircle?.id) {
+            if let selectedCircle { await sharingModel.load(selectedCircle) }
+            else { sharingModel.clear() }
+        }
+        .onChange(of: authModel.state) { _, state in
+            if case .signedIn = state { return }
+            sharingModel.clear()
+        }
+    }
+
+    private var selectedCircle: CircleSummary? {
+        guard case let .ready(circles, selectedID) = circleModel.state,
+              let selectedID else { return nil }
+        return circles.first { $0.id == selectedID }
     }
 }
 
@@ -202,6 +217,7 @@ struct CircleContextCard: View {
 
 struct CircleManagementView: View {
     @ObservedObject var model: CircleModel
+    @ObservedObject var sharingModel: SharingModel
     @State private var newName = ""
     @State private var incomingSecret = ""
     @State private var pendingAction: CircleSummary?
@@ -242,6 +258,7 @@ struct CircleManagementView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .disabled(incomingSecret.count < 40)
                 stateContent
+                SharingControlsView(model: sharingModel)
                 MembershipPanel(model: model)
             }
             .padding(24)
@@ -301,6 +318,108 @@ struct CircleManagementView: View {
         Text(message).foregroundStyle(Color.kinlyInk600)
         Button("Retry circles") { Task { await model.refresh() } }
             .buttonStyle(.borderedProminent).tint(.kinlyOcean700).frame(minHeight: 44)
+    }
+}
+
+private struct SharingControlsView: View {
+    @ObservedObject var model: SharingModel
+    @State private var precision = SharingPrecision.approximate
+    @State private var duration = SharingDuration.ongoing
+    @State private var confirming = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Your sharing choice")
+                .font(.title2.bold()).foregroundStyle(Color.kinlyOcean900)
+                .accessibilityAddTraits(.isHeader)
+            Text("Only you can change this choice. Circle administrators cannot override it.")
+                .foregroundStyle(Color.kinlyInk600)
+            Text("Location collection is not active. No location permission is requested in this build.")
+                .foregroundStyle(Color.kinlyInk600)
+            content
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.kinlySky100)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay { RoundedRectangle(cornerRadius: 16).stroke(Color.kinlyBorder) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("sharing_controls")
+        .confirmationDialog("Confirm sharing choice", isPresented: $confirming, titleVisibility: .visible) {
+            Button("Confirm choice") {
+                Task { await model.activate(precision: precision, duration: duration) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(confirmationMessage)
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.state {
+        case .idle:
+            Text("Select a circle to choose sharing.").foregroundStyle(Color.kinlyInk600)
+        case .loading:
+            ProgressView("Loading sharing choice")
+        case let .ready(circle, grant, message):
+            Text(grant.state == "ACTIVE" ? "Active: \(grant.precision?.label ?? "")" : "Paused")
+                .font(.headline)
+                .foregroundStyle(grant.state == "ACTIVE" ? Color.kinlyFresh600 : Color.kinlyOcean900)
+            if let expiresAt = grant.expiresAt {
+                Text("Ends at \(expiresAt) (\(grant.expiryTimezone ?? "UTC"))")
+                    .foregroundStyle(Color.kinlyInk600)
+            }
+            if let message { Text(message).foregroundStyle(Color.kinlyFresh600) }
+            Picker("Precision", selection: $precision) {
+                ForEach(SharingPrecision.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            Picker("Duration", selection: $duration) {
+                ForEach(SharingDuration.allCases) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.menu)
+            Text("Confirmed audience").font(.headline).foregroundStyle(Color.kinlyOcean900)
+            if grant.authorizedAudience.isEmpty {
+                Text("No other adults confirmed yet.").foregroundStyle(Color.kinlyInk600)
+            }
+            ForEach(grant.authorizedAudience) { Text($0.label).foregroundStyle(Color.kinlyInk600) }
+            if !grant.excludedMembers.isEmpty {
+                Text("Excluded until you confirm again").font(.headline).foregroundStyle(Color.kinlyOcean900)
+                ForEach(grant.excludedMembers) { Text($0.label).foregroundStyle(Color.kinlyInk600) }
+            }
+            Button(grant.state == "ACTIVE" ? "Review and save sharing" : "Review and start sharing") {
+                confirming = true
+            }
+            .buttonStyle(.borderedProminent).tint(.kinlyOcean700)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            if grant.state == "ACTIVE" {
+                Button("Pause sharing now", role: .destructive) { Task { await model.pause() } }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            Text("New members stay excluded until you confirm again for \(circle.name).")
+                .font(.caption).foregroundStyle(Color.kinlyInk600)
+        case let .offline(circle): retry("Sharing controls for \(circle.name) are unavailable while offline.", circle)
+        case let .unavailable(circle): retry("Sharing controls are temporarily unavailable.", circle)
+        case .sessionEnded:
+            Text("Your session ended. Sign in again.").foregroundStyle(Color.kinlyDanger600)
+        case .membershipLost:
+            Text("You no longer have access to this circle.").foregroundStyle(Color.kinlyDanger600)
+        case let .invalid(circle, message): retry(message, circle)
+        }
+    }
+
+    @ViewBuilder private func retry(_ message: String, _ circle: CircleSummary) -> some View {
+        Text(message).foregroundStyle(Color.kinlyInk600)
+        Button("Retry sharing controls") { Task { await model.load(circle) } }
+            .buttonStyle(.borderedProminent).tint(.kinlyOcean700).frame(minHeight: 44)
+    }
+
+    private var confirmationMessage: String {
+        guard case let .ready(circle, grant, _) = model.state else { return "Review your sharing choice." }
+        let audience = (grant.authorizedAudience + grant.excludedMembers).map(\.label).joined(separator: ", ")
+        return "\(precision.label) sharing will be visible to current confirmed adults in \(circle.name): "
+            + "\(audience.isEmpty ? "no other members yet" : audience). New members stay excluded until you confirm again. "
+            + "This build does not collect location or request location permission."
     }
 }
 

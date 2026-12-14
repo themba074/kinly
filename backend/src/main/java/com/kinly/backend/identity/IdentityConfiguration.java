@@ -39,6 +39,7 @@ class IdentityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/circles", "/api/v1/circles/**",
                                 "/api/v1/invitations/**").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/circles/**").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/circles/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/circles/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/devices/**").authenticated()
                         .anyRequest().denyAll())

@@ -2,9 +2,9 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
-**Current feature:** 2C - visible adult sharing controls are proposed and awaiting approval
-**Current work package:** Proposal and approval only
-**Immediate next action:** review `docs/proposals/2c-visible-adult-sharing-controls.md` and wait for one explicit Feature 2C approval before implementation
+**Current feature:** 2C - visible adult sharing controls are approved and in progress
+**Current work package:** Repository CI and close-out evidence
+**Immediate next action:** commit the locally verified 2C slice, request explicit push approval, then use repository CI to verify both iOS simulator jobs and the complete integration before close-out
 **Next planned feature:** 2C - give each adult member visible sharing controls
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
@@ -372,8 +372,29 @@ they would imply unapproved providers, retention, and backend behaviour.
 |---|---|---|---|
 | 2A | Create, rename, list, select, leave, and delete a private circle. | Circle-scoped backend and mobile states pass empty/error, ownership, last-owner, leave/delete confirmation, audit, authorization, and cross-circle denial tests. Destructive states are recoverable where policy allows, and no location data is shown. | **Complete** |
 | 2B | Invite a member and manage membership. | Create, cancel, expire, accept, leave, remove, and administrator-transfer flows pass replay, last-admin, immediate access-loss, cache, and audit tests. | **Complete** |
-| 2C | Give each adult member visible sharing controls. | Grant, pause, resume, precise/approximate, expiry, audience visibility, and mobile accessibility pass; only the subject can change their grant. No location is collected yet. | **Proposed** |
+| 2C | Give each adult member visible sharing controls. | Grant, pause, resume, precise/approximate, expiry, audience visibility, and mobile accessibility pass; only the subject can change their grant. No location is collected yet. | **In progress** |
 | 2D | Harden consent and membership revocation. | Concurrent read/revoke, removed-member, cross-circle, expired-grant, cache invalidation, and abuse-case tests prove future access stops immediately. | Planned |
+
+#### 2C implementation evidence - pending repository CI
+
+The local Feature 2C slice now includes the versioned subject-owned Consent
+contract, Flyway V6 grant/audience/idempotency schema, a public Circles
+membership boundary, privacy-safe audit support, server-side grant and audience
+authorization, and native Android and iOS Settings controls. It stores a future
+sharing choice but collects no coordinate, requests no location permission,
+starts no background work, and adds no provider, cloud resource, or spend.
+
+The Docker-backed backend suite passes all 38 tests, including migration,
+authenticated success, uniform cross-circle and membership denial, subject-only
+mutation, audience confirmation and expansion, immediate removed-member denial,
+expiry, timezone validation, stale-version conflict, and idempotent historical
+retry. Android passes all 15 unit tests, lint, debug APK assembly, UI-test APK
+assembly, and release assembly. The OpenAPI JSON parses and repository
+formatting, secret, safe-log, and local-isolation guardrails pass. Android
+connected execution, physical-device review, and interactive TalkBack and
+VoiceOver remain unverified. iOS compilation, unit/UI tests, current-runtime
+simulator, and actual iOS 17.5 simulator verification remain pending repository
+CI; 2C is not complete until those results are recorded.
 
 #### 2A close-out - private circle lifecycle
 

@@ -1,8 +1,22 @@
 # Feature 2C proposal - visible adult sharing controls
 
-**Status:** Proposed - awaiting approval  
+**Status:** Approved - implementation in progress
 **Date:** 2026-12-14  
 **Roadmap ID:** 2C
+
+The user approved this complete bounded proposal on 14 December 2026.
+
+## Implementation status
+
+The versioned contract, Flyway V6 schema, Consent application boundary,
+subject-owned REST controls, Circles application-service boundary, Android
+Settings flow, and iOS Settings flow are implemented locally. The Docker-backed
+backend suite passes all 38 tests. Android passes all 15 unit tests, lint, debug
+and UI-test APK assembly, and release assembly. Contract parsing and repository
+guardrails pass. iOS compilation and simulator tests require repository CI from
+this Windows host. Android connected execution, physical-device accessibility,
+interactive TalkBack, and interactive VoiceOver remain unverified. No branch
+push or merge is included in this implementation approval.
 
 ## User outcome and boundary
 

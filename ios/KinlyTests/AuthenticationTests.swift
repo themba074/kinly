@@ -193,6 +193,119 @@ final class CircleModelTests: XCTestCase {
 }
 
 @MainActor
+@MainActor
+final class SharingModelTests: XCTestCase {
+    func testLoadsActivatesAndPausesSubjectsChoice() async {
+        let service = FakeSharingService()
+        let model = SharingModel(service: service)
+
+        await model.load(service.circle)
+        guard case let .ready(_, initial, _) = model.state else {
+            return XCTFail("Expected initial sharing choice")
+        }
+        XCTAssertEqual(initial.state, "PAUSED")
+
+        await model.activate(precision: .approximate, duration: .oneHour)
+        guard case let .ready(_, active, _) = model.state else {
+            return XCTFail("Expected active sharing choice")
+        }
+        XCTAssertEqual(active.state, "ACTIVE")
+        XCTAssertEqual(active.precision, .approximate)
+        XCTAssertNotNil(active.expiresAt)
+        XCTAssertTrue(service.lastConfirmAudience)
+
+        await model.pause()
+        guard case let .ready(_, paused, _) = model.state else {
+            return XCTFail("Expected paused sharing choice")
+        }
+        XCTAssertEqual(paused.state, "PAUSED")
+    }
+
+    func testVersionConflictRefreshesAndClearRemovesAudience() async {
+        let service = FakeSharingService()
+        let model = SharingModel(service: service)
+        await model.load(service.circle)
+        service.conflictNext = true
+
+        await model.activate(precision: .precise, duration: .ongoing)
+
+        guard case let .ready(_, grant, message) = model.state else {
+            return XCTFail("Expected refreshed sharing choice")
+        }
+        XCTAssertEqual(grant, service.current)
+        XCTAssertEqual(service.loadCount, 2)
+        XCTAssertTrue(message?.contains("another device") == true)
+        model.clear()
+        XCTAssertEqual(model.state, .idle)
+    }
+}
+
+@MainActor
+private final class FakeSharingService: SharingServing {
+    let circle: CircleSummary
+    var current: SharingGrant
+    var conflictNext = false
+    var lastConfirmAudience = false
+    var loadCount = 0
+
+    init() {
+        let circle = CircleSummary(id: UUID(), name: "Trusted adults", role: .member)
+        self.circle = circle
+        current = SharingGrant(
+            circleId: circle.id,
+            state: "PAUSED",
+            precision: nil,
+            expiresAt: nil,
+            expiryTimezone: nil,
+            version: 0,
+            authorizedAudience: [
+                SharingAudienceMember(
+                    accountId: UUID(),
+                    displayName: "Morgan",
+                    verifiedEmail: "morgan@example.invalid",
+                    role: .member
+                )
+            ],
+            excludedMembers: [],
+            locationCollectionActive: false
+        )
+    }
+
+    func grant(circleID: UUID) async -> SharingServiceResult<SharingGrant> {
+        loadCount += 1
+        return .success(current)
+    }
+
+    func change(
+        circleID: UUID,
+        requestID: UUID,
+        expectedVersion: Int,
+        state: String,
+        precision: SharingPrecision?,
+        expiresAt: String?,
+        expiryTimezone: String?,
+        confirmAudience: Bool
+    ) async -> SharingServiceResult<SharingGrant> {
+        if conflictNext {
+            conflictNext = false
+            return .versionConflict
+        }
+        lastConfirmAudience = confirmAudience
+        current = SharingGrant(
+            circleId: circleID,
+            state: state,
+            precision: precision,
+            expiresAt: expiresAt,
+            expiryTimezone: expiryTimezone,
+            version: expectedVersion + 1,
+            authorizedAudience: current.authorizedAudience,
+            excludedMembers: current.excludedMembers,
+            locationCollectionActive: false
+        )
+        return .success(current)
+    }
+}
+
 private final class FakeCircleService: CircleServing {
     var circles: [CircleSummary] = []
     var createRequestIDs: [UUID] = []

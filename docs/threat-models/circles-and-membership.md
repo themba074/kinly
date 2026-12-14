@@ -40,9 +40,10 @@ Client-supplied circle IDs and locally selected circles are selectors only.
 
 ## Deferred threats
 
-Consent coercion, sharing visibility, concurrent grant/membership revocation,
-relationship caches, and live-channel re-authorization belong to Features 2C
-and 2D. Provider delivery, recall, and delivery-status truth belong to the
+Consent coercion and sharing visibility are addressed by the Feature 2C
+baseline in `consent-and-sharing.md`. Concurrent grant/membership revocation,
+relationship caches, and live-channel re-authorization belong to Feature 2D.
+Provider delivery, recall, and delivery-status truth belong to the
 Notifications phase. Physical purge/retention of terminal invitation evidence
 belongs to 7B. These systems do not exist in 2B and must not be inferred from
 the local invitation UI.

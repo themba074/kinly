@@ -9,8 +9,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kinly.app.auth.AppAuthRepository
 import com.kinly.app.auth.AuthConfig
 import com.kinly.app.circles.HttpCircleRepository
+import com.kinly.app.consent.HttpSharingRepository
 import com.kinly.app.presentation.AuthViewModel
 import com.kinly.app.presentation.CircleViewModel
+import com.kinly.app.presentation.SharingViewModel
 import com.kinly.app.data.HttpBackendStatusRepository
 import com.kinly.app.presentation.BackendStatusViewModel
 import com.kinly.app.ui.KinlyApp
@@ -23,6 +25,9 @@ class MainActivity : ComponentActivity() {
     }
     private val circleViewModel: CircleViewModel by viewModels {
         CircleViewModel.factory(HttpCircleRepository(BuildConfig.CIRCLES_URL, authRepository))
+    }
+    private val sharingViewModel: SharingViewModel by viewModels {
+        SharingViewModel.factory(HttpSharingRepository(BuildConfig.CIRCLES_URL, authRepository))
     }
     private val authLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -43,6 +48,7 @@ class MainActivity : ComponentActivity() {
                     viewModel = statusViewModel,
                     authViewModel = authViewModel,
                     circleViewModel = circleViewModel,
+                    sharingViewModel = sharingViewModel,
                     onSignIn = {
                         authViewModel.beginSignIn()?.let(authLauncher::launch)
                     },

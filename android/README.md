@@ -131,6 +131,14 @@ removal, cancellation, and ownership transfer use server-owned authorization
 and explicit destructive confirmation. Relationship state remains in memory;
 offline cold start does not display stale members or invitations.
 
+Feature 2C adds a separate subject-owned sharing card for the selected active
+circle. It shows paused/active state, approximate or precise choice, ongoing or
+one/eight/24-hour duration, the confirmed named audience, newly eligible adults
+who remain excluded, native expansion confirmation, and immediate pause. Grant
+and audience state stays in memory and is cleared on logout or lost context.
+The card truthfully states that this build collects no location and requests no
+location permission; role management cannot change another adult's choice.
+
 The provider settings are supplied only as Gradle properties for an approved
 environment:
 

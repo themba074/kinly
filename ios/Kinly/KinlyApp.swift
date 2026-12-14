@@ -6,6 +6,7 @@ struct KinlyApp: App {
     @StateObject private var statusModel: BackendStatusModel
     @StateObject private var authModel: AuthModel
     @StateObject private var circleModel: CircleModel
+    @StateObject private var sharingModel: SharingModel
 
     init() {
         let client = URLSessionBackendStatusClient(
@@ -18,6 +19,9 @@ struct KinlyApp: App {
         _authModel = StateObject(wrappedValue: AuthModel(repository: authentication))
         _circleModel = StateObject(
             wrappedValue: CircleModel(service: IOSCircleRepository(authentication: authentication))
+        )
+        _sharingModel = StateObject(
+            wrappedValue: SharingModel(service: IOSSharingRepository(authentication: authentication))
         )
     }
 
@@ -33,10 +37,12 @@ struct KinlyApp: App {
         if ProcessInfo.processInfo.arguments.contains("--kinly-ui-showcase") {
             DebugShowcaseView()
         } else {
-            KinlyRootView(statusModel: statusModel, authModel: authModel, circleModel: circleModel)
+            KinlyRootView(statusModel: statusModel, authModel: authModel,
+                          circleModel: circleModel, sharingModel: sharingModel)
         }
 #else
-        KinlyRootView(statusModel: statusModel, authModel: authModel, circleModel: circleModel)
+        KinlyRootView(statusModel: statusModel, authModel: authModel,
+                      circleModel: circleModel, sharingModel: sharingModel)
 #endif
     }
 }

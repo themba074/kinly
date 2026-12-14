@@ -28,7 +28,7 @@ class OpenApiFoundationContractTest {
         assertThat(document.path("servers").path(0).path("url").asString())
                 .isEqualTo("http://localhost:8080/api/v1");
         assertThat(document.path("paths").isObject()).isTrue();
-        assertThat(document.path("paths").size()).isEqualTo(14);
+        assertThat(document.path("paths").size()).isEqualTo(15);
         JsonNode profileRead = document.path("paths").path("/me").path("get");
         assertThat(profileRead.path("operationId").asString()).isEqualTo("getMyProfile");
         assertThat(profileRead.path("security").path(0).has("bearerAccessToken")).isTrue();
@@ -61,6 +61,10 @@ class OpenApiFoundationContractTest {
                 .path("delete").path("operationId").asString()).isEqualTo("removeCircleMember");
         assertThat(document.path("paths").path("/circles/{circleId}/ownership").path("post")
                 .path("operationId").asString()).isEqualTo("transferCircleOwnership");
+        assertThat(document.path("paths").path("/circles/{circleId}/sharing-grant").path("get")
+                .path("operationId").asString()).isEqualTo("getMyCircleSharingGrant");
+        assertThat(document.path("paths").path("/circles/{circleId}/sharing-grant").path("put")
+                .path("operationId").asString()).isEqualTo("changeMyCircleSharingGrant");
         JsonNode profile = document.path("components").path("schemas").path("MinimalProfile");
         assertThat(profile.path("additionalProperties").asBoolean()).isFalse();
         assertThat(profile.path("properties").size()).isEqualTo(3);
@@ -68,7 +72,7 @@ class OpenApiFoundationContractTest {
         assertThat(profile.path("properties").has("verifiedEmail")).isTrue();
         assertThat(profile.path("properties").has("displayName")).isTrue();
         assertThat(document.path("x-kinly-contract-state").asString())
-                .isEqualTo("local-circle-invitation-membership-lifecycle");
+                .isEqualTo("local-subject-owned-adult-sharing-controls");
         assertThat(document.path("x-kinly-versioning").path("basePath").asString())
                 .isEqualTo("/api/v1");
         assertThat(document.has("security")).isFalse();

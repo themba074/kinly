@@ -3,7 +3,7 @@
   "info": {
     "title": "Kinly API",
     "version": "0.1.0",
-    "description": "Versioned Kinly API for the local MVP synthetic identity and device-session slice. Operational actuator endpoints are outside this contract."
+    "description": "Versioned Kinly API for the local MVP synthetic identity, circles, membership, and subject-owned consent slices. Operational actuator endpoints are outside this contract."
   },
   "servers": [
     {
@@ -274,6 +274,43 @@
           "404": { "$ref": "#/components/responses/CircleNotFound" }
         }
       }
+    },
+    "/circles/{circleId}/sharing-grant": {
+      "get": {
+        "operationId": "getMyCircleSharingGrant",
+        "summary": "Read the caller's normalized sharing choice and confirmed audience",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+        "responses": {
+          "200": {
+            "description": "Subject-owned sharing state; locationCollectionActive is always false in Feature 2C",
+            "headers": { "Cache-Control": { "schema": { "type": "string", "const": "no-store" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SharingGrantView" } } }
+          },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/CircleNotFound" }
+        }
+      },
+      "put": {
+        "operationId": "changeMyCircleSharingGrant",
+        "summary": "Idempotently pause, resume, change precision, expiry, or confirmed audience",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChangeSharingGrantRequest" } } } },
+        "responses": {
+          "200": {
+            "description": "Updated subject-owned sharing state",
+            "headers": { "Cache-Control": { "schema": { "type": "string", "const": "no-store" } } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SharingGrantView" } } }
+          },
+          "400": { "$ref": "#/components/responses/InvalidSharingGrant" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/CircleNotFound" },
+          "409": { "$ref": "#/components/responses/SharingVersionConflict" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/ConsentUnavailable" }
+        }
+      }
     }
   },
   "components": {
@@ -386,6 +423,49 @@
         "type": "object", "additionalProperties": false, "required": ["requestId", "newOwnerAccountId"],
         "properties": { "requestId": { "type": "string", "format": "uuid" }, "newOwnerAccountId": { "type": "string", "format": "uuid" } }
       },
+      "ChangeSharingGrantRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requestId", "expectedVersion", "state", "confirmAudience"],
+        "properties": {
+          "requestId": { "type": "string", "format": "uuid" },
+          "expectedVersion": { "type": "integer", "format": "int64", "minimum": 0 },
+          "state": { "type": "string", "enum": ["PAUSED", "ACTIVE"] },
+          "precision": { "type": ["string", "null"], "enum": ["APPROXIMATE", "PRECISE", null] },
+          "expiresAt": { "type": ["string", "null"], "format": "date-time" },
+          "expiryTimezone": { "type": ["string", "null"], "description": "Validated IANA timezone paired with a timed expiry." },
+          "confirmAudience": { "type": "boolean", "description": "Required when activating from paused; when true the server snapshots all currently eligible adult members." }
+        }
+      },
+      "SharingAudienceMember": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["accountId", "verifiedEmail", "role"],
+        "properties": {
+          "accountId": { "type": "string", "format": "uuid" },
+          "displayName": { "type": ["string", "null"], "maxLength": 120 },
+          "verifiedEmail": { "type": "string", "format": "email" },
+          "role": { "type": "string", "enum": ["OWNER", "ADMINISTRATOR", "MEMBER"] }
+        }
+      },
+      "SharingGrantView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["circleId", "state", "version", "authorizedAudience", "excludedMembers", "locationCollectionActive"],
+        "properties": {
+          "id": { "type": ["string", "null"], "format": "uuid", "description": "Null for the safe virtual paused version-zero state." },
+          "circleId": { "type": "string", "format": "uuid" },
+          "state": { "type": "string", "enum": ["PAUSED", "ACTIVE"] },
+          "precision": { "type": ["string", "null"], "enum": ["APPROXIMATE", "PRECISE", null] },
+          "expiresAt": { "type": ["string", "null"], "format": "date-time" },
+          "expiryTimezone": { "type": ["string", "null"] },
+          "version": { "type": "integer", "format": "int64", "minimum": 0 },
+          "updatedAt": { "type": ["string", "null"], "format": "date-time" },
+          "authorizedAudience": { "type": "array", "maxItems": 49, "items": { "$ref": "#/components/schemas/SharingAudienceMember" } },
+          "excludedMembers": { "type": "array", "maxItems": 49, "items": { "$ref": "#/components/schemas/SharingAudienceMember" } },
+          "locationCollectionActive": { "type": "boolean", "const": false }
+        }
+      },
       "SafeError": {
         "type": "object",
         "additionalProperties": false,
@@ -397,7 +477,8 @@
             "RATE_LIMITED", "IDENTITY_UNAVAILABLE", "INVALID_DEVICE", "DEVICE_NOT_FOUND", "SESSION_REVOKED",
             "INVALID_CIRCLE", "CIRCLE_NOT_FOUND", "CIRCLE_LIMIT_REACHED", "OWNER_MUST_DELETE_OR_TRANSFER",
             "CIRCLES_UNAVAILABLE", "INVALID_INVITATION", "INVITATION_UNAVAILABLE",
-            "CIRCLE_MEMBER_LIMIT_REACHED", "INVALID_MEMBERSHIP"]
+            "CIRCLE_MEMBER_LIMIT_REACHED", "INVALID_MEMBERSHIP", "INVALID_SHARING_GRANT",
+            "AUDIENCE_CONFIRMATION_REQUIRED", "SHARING_VERSION_CONFLICT", "CONSENT_UNAVAILABLE"]
           },
           "message": { "type": "string" }
         }
@@ -457,10 +538,13 @@
       "InvalidInvitation": { "description": "Invitation details are invalid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
       "InvitationUnavailable": { "description": "Invitation is unknown, expired, terminal, or not intended for the caller", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
       "MemberLimitReached": { "description": "Circle member or pending invitation limit reached", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
-      "InvalidMembership": { "description": "Membership or ownership change is invalid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } }
+      "InvalidMembership": { "description": "Membership or ownership change is invalid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
+      "InvalidSharingGrant": { "description": "Sharing state, precision, expiry, timezone, or audience confirmation is invalid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
+      "SharingVersionConflict": { "description": "The expected sharing version is stale", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
+      "ConsentUnavailable": { "description": "Consent mutation rate-limit state is unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } }
     }
   },
-  "x-kinly-contract-state": "local-circle-invitation-membership-lifecycle",
+  "x-kinly-contract-state": "local-subject-owned-adult-sharing-controls",
   "x-kinly-versioning": {
     "basePath": "/api/v1",
     "compatibleChanges": "Additive fields and operations may remain in v1 when existing clients continue to work.",

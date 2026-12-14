@@ -1,5 +1,6 @@
 package com.kinly.backend.circles;
 
+import com.kinly.backend.audit.AuditService;
 import com.kinly.backend.identity.AuthenticatedAccountService;
 import java.time.Instant;
 import java.util.List;
@@ -13,15 +14,13 @@ class CircleService {
     private static final int MAX_CIRCLES = 50;
     private final AuthenticatedAccountService accounts;
     private final CircleRepository circles;
-    private final AuditRepository audit;
-    private final CircleAuditService auditOutcomes;
+    private final AuditService audit;
 
     CircleService(AuthenticatedAccountService accounts, CircleRepository circles,
-            AuditRepository audit, CircleAuditService auditOutcomes) {
+            AuditService audit) {
         this.accounts = accounts;
         this.circles = circles;
         this.audit = audit;
-        this.auditOutcomes = auditOutcomes;
     }
 
     @Transactional(noRollbackFor = CircleFailure.class)
@@ -149,13 +148,13 @@ class CircleService {
 
     private CircleFailure invalidFailure(UUID actorId, String action, String targetType,
             UUID targetId, UUID circleId, String code) {
-        auditOutcomes.recordOutcome(actorId, action, targetType, targetId, circleId, "INVALID");
+        audit.recordOutcome(actorId, action, targetType, targetId, circleId, "INVALID");
         return new CircleFailure(code);
     }
 
     private CircleFailure denied(UUID actorId, String action, String targetType, UUID targetId,
             UUID circleId, String code) {
-        auditOutcomes.recordOutcome(actorId, action, targetType, targetId, circleId, "DENIED");
+        audit.recordOutcome(actorId, action, targetType, targetId, circleId, "DENIED");
         return new CircleFailure(code);
     }
 

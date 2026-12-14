@@ -87,6 +87,17 @@ authenticated account's matching verified email. Membership never creates a
 sharing grant or authorizes location access. There is no email, SMS, push,
 provider delivery, persistent relationship cache, WebSocket, or location data.
 
+Feature 2C adds subject-owned `GET` and `PUT`
+`/api/v1/circles/{circleId}/sharing-grant` controls in the Consent module. An
+active adult member can keep sharing paused, confirm a server-derived current
+adult audience, choose approximate or precise future disclosure, and use an
+ongoing or bounded UTC expiry with its IANA presentation timezone. Every read
+and authorization decision rechecks active membership; newly joined members
+remain excluded until the subject confirms again, while removed members cease
+to qualify immediately. Responses are `no-store` and explicitly report
+`locationCollectionActive: false`. No coordinate, location permission, cache,
+live channel, notification, provider, or cloud resource is introduced.
+
 The credentials in `compose.yaml` are fixed local-development values, not
 production secrets. Production configuration must use AWS Secrets Manager or
 another approved secret source.

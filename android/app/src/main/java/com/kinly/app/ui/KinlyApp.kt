@@ -38,6 +38,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,6 +70,10 @@ import com.kinly.app.presentation.AuthViewModel
 import com.kinly.app.presentation.CircleUiState
 import com.kinly.app.presentation.CircleViewModel
 import com.kinly.app.presentation.MembershipUiState
+import com.kinly.app.presentation.SharingUiState
+import com.kinly.app.presentation.SharingViewModel
+import com.kinly.app.consent.SharingDuration
+import com.kinly.app.consent.SharingPrecision
 import com.kinly.app.circles.CircleRole
 import com.kinly.app.circles.CircleMember
 import com.kinly.app.circles.CircleSummary
@@ -95,14 +100,26 @@ fun KinlyApp(
     viewModel: BackendStatusViewModel,
     authViewModel: AuthViewModel,
     circleViewModel: CircleViewModel,
+    sharingViewModel: SharingViewModel,
     onSignIn: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val authState by authViewModel.state.collectAsStateWithLifecycle()
     val circleState by circleViewModel.state.collectAsStateWithLifecycle()
     val membershipState by circleViewModel.membershipState.collectAsStateWithLifecycle()
+    val sharingState by sharingViewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(authState) {
         if (authState is AuthUiState.SignedIn) circleViewModel.refresh() else circleViewModel.clear()
+    }
+    val selectedCircle = (circleState as? CircleUiState.Ready)?.let { ready ->
+        ready.circles.firstOrNull { it.id == ready.selectedId }
+    }
+    LaunchedEffect(authState, selectedCircle?.id) {
+        if (authState is AuthUiState.SignedIn && selectedCircle != null) {
+            sharingViewModel.load(selectedCircle)
+        } else {
+            sharingViewModel.clear()
+        }
     }
     KinlyShell(
         state = state,
@@ -130,6 +147,10 @@ fun KinlyApp(
         onTransferOwnership = circleViewModel::transferOwnership,
         onHideInvitationSecret = circleViewModel::hideInvitationSecret,
         onCloseMembership = circleViewModel::closeMembership,
+        sharingState = sharingState,
+        onSharingRetry = { selectedCircle?.let(sharingViewModel::load) },
+        onActivateSharing = sharingViewModel::activate,
+        onPauseSharing = sharingViewModel::pause,
     )
 }
 
@@ -160,6 +181,10 @@ fun KinlyShell(
     onTransferOwnership: (CircleSummary, CircleMember) -> Unit = { _, _ -> },
     onHideInvitationSecret: () -> Unit = {},
     onCloseMembership: () -> Unit = {},
+    sharingState: SharingUiState = SharingUiState.Idle,
+    onSharingRetry: () -> Unit = {},
+    onActivateSharing: (SharingPrecision, SharingDuration, Boolean) -> Unit = { _, _, _ -> },
+    onPauseSharing: () -> Unit = {},
 ) {
     var destination by remember { mutableStateOf(Destination.Home) }
 
@@ -211,6 +236,10 @@ fun KinlyShell(
                     onTransferOwnership = onTransferOwnership,
                     onHideInvitationSecret = onHideInvitationSecret,
                     onCloseMembership = onCloseMembership,
+                    sharingState = sharingState,
+                    onSharingRetry = onSharingRetry,
+                    onActivateSharing = onActivateSharing,
+                    onPauseSharing = onPauseSharing,
                 )
             } else {
                 UnavailableDestination(destination = destination)
@@ -378,6 +407,10 @@ internal fun CircleManagementScreen(
     onTransferOwnership: (CircleSummary, CircleMember) -> Unit = { _, _ -> },
     onHideInvitationSecret: () -> Unit = {},
     onCloseMembership: () -> Unit = {},
+    sharingState: SharingUiState = SharingUiState.Idle,
+    onSharingRetry: () -> Unit = {},
+    onActivateSharing: (SharingPrecision, SharingDuration, Boolean) -> Unit = { _, _, _ -> },
+    onPauseSharing: () -> Unit = {},
 ) {
     var newName by remember { mutableStateOf("") }
     var incomingSecret by remember { mutableStateOf("") }
@@ -445,6 +478,12 @@ internal fun CircleManagementScreen(
             is CircleUiState.Invalid -> CircleRetry(state.message, onRetry)
             CircleUiState.SignedOut -> Text("Sign in to manage private circles.", color = Ink600)
         }
+        SharingControlsCard(
+            state = sharingState,
+            onRetry = onSharingRetry,
+            onActivate = onActivateSharing,
+            onPause = onPauseSharing,
+        )
         MembershipPanel(
             state = membershipState,
             onInvite = onInvite,
@@ -458,6 +497,131 @@ internal fun CircleManagementScreen(
             onClose = onCloseMembership,
         )
     }
+}
+
+@Composable
+internal fun SharingControlsCard(
+    state: SharingUiState,
+    onRetry: () -> Unit,
+    onActivate: (SharingPrecision, SharingDuration, Boolean) -> Unit,
+    onPause: () -> Unit,
+) {
+    val ready = state as? SharingUiState.Ready
+    var precision by remember(ready?.grant?.precision) {
+        mutableStateOf(ready?.grant?.precision ?: SharingPrecision.APPROXIMATE)
+    }
+    var duration by remember(ready?.grant?.version) { mutableStateOf(SharingDuration.ONGOING) }
+    var confirming by remember { mutableStateOf(false) }
+    if (confirming && ready != null) {
+        val audience = (ready.grant.authorizedAudience + ready.grant.excludedMembers)
+            .joinToString { it.displayName ?: it.verifiedEmail }
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text("Confirm sharing choice") },
+            text = {
+                Text(
+                    "${precision.name.lowercase().replaceFirstChar(Char::uppercase)} sharing will be visible to " +
+                        "current confirmed adults in ${ready.circle.name}: ${audience.ifBlank { "no other members yet" }}. " +
+                        "New members stay excluded until you confirm again. This build does not collect location or request location permission.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onActivate(precision, duration, true)
+                    confirming = false
+                }) { Text("Confirm choice") }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+        )
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Your location sharing choice" },
+        border = BorderStroke(1.dp, Border),
+        colors = CardDefaults.cardColors(containerColor = Sky100),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Your sharing choice", style = MaterialTheme.typography.titleLarge, color = Ocean900)
+            Text("Only you can change this choice. Circle administrators cannot override it.", color = Ink600)
+            Text("Location collection is not active. No location permission is requested in this build.", color = Ink600)
+            when (state) {
+                SharingUiState.Idle -> Text("Select a circle to choose sharing.", color = Ink600)
+                is SharingUiState.Loading -> CircularProgressIndicator(
+                    Modifier.semantics { contentDescription = "Loading sharing choice" },
+                )
+                is SharingUiState.Offline -> SharingRetry("Sharing controls are unavailable while offline.", onRetry)
+                is SharingUiState.Unavailable -> SharingRetry("Sharing controls are temporarily unavailable.", onRetry)
+                SharingUiState.SessionEnded -> Text("Your session ended. Sign in again.", color = Danger600)
+                SharingUiState.MembershipLost -> Text("You no longer have access to this circle.", color = Danger600)
+                is SharingUiState.Invalid -> SharingRetry(state.message, onRetry)
+                is SharingUiState.Ready -> {
+                    val grant = state.grant
+                    Text(
+                        if (grant.state == "ACTIVE") "Active: ${grant.precision?.name?.lowercase()}" else "Paused",
+                        fontWeight = FontWeight.Bold,
+                        color = if (grant.state == "ACTIVE") Fresh600 else Ocean900,
+                    )
+                    grant.expiresAt?.let { Text("Ends at $it (${grant.expiryTimezone})", color = Ink600) }
+                    state.message?.let { Text(it, color = Fresh600) }
+                    Text("Choose precision", fontWeight = FontWeight.Bold, color = Ocean900)
+                    SharingChoiceRow("Approximate", precision == SharingPrecision.APPROXIMATE) {
+                        precision = SharingPrecision.APPROXIMATE
+                    }
+                    SharingChoiceRow("Precise", precision == SharingPrecision.PRECISE) {
+                        precision = SharingPrecision.PRECISE
+                    }
+                    Text("Choose duration", fontWeight = FontWeight.Bold, color = Ocean900)
+                    SharingDuration.entries.forEach { option ->
+                        val label = when (option) {
+                            SharingDuration.ONGOING -> "Ongoing"
+                            SharingDuration.ONE_HOUR -> "1 hour"
+                            SharingDuration.EIGHT_HOURS -> "8 hours"
+                            SharingDuration.TWENTY_FOUR_HOURS -> "24 hours"
+                        }
+                        SharingChoiceRow(label, duration == option) { duration = option }
+                    }
+                    Text("Confirmed audience", fontWeight = FontWeight.Bold, color = Ocean900)
+                    if (grant.authorizedAudience.isEmpty()) Text("No other adults confirmed yet.", color = Ink600)
+                    grant.authorizedAudience.forEach { member ->
+                        Text(member.displayName ?: member.verifiedEmail, color = Ink600)
+                    }
+                    if (grant.excludedMembers.isNotEmpty()) {
+                        Text("Excluded until you confirm again", fontWeight = FontWeight.Bold, color = Ocean900)
+                        grant.excludedMembers.forEach { member ->
+                            Text(member.displayName ?: member.verifiedEmail, color = Ink600)
+                        }
+                    }
+                    Button(
+                        onClick = { confirming = true },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    ) { Text(if (grant.state == "ACTIVE") "Review and save sharing" else "Review and start sharing") }
+                    if (grant.state == "ACTIVE") {
+                        TextButton(onClick = onPause, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                            Text("Pause sharing now", color = Danger600)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SharingChoiceRow(label: String, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(48.dp).semantics { stateDescription = if (selected) "Selected" else "Not selected" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onSelect)
+        TextButton(onClick = onSelect, modifier = Modifier.weight(1f).height(48.dp)) {
+            Text(label, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
+        }
+    }
+}
+
+@Composable
+private fun SharingRetry(message: String, onRetry: () -> Unit) {
+    Text(message, color = Ink600)
+    Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Retry sharing controls") }
 }
 
 @Composable

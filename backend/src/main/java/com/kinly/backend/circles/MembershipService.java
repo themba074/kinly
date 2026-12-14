@@ -1,5 +1,6 @@
 package com.kinly.backend.circles;
 
+import com.kinly.backend.audit.AuditService;
 import com.kinly.backend.identity.AuthenticatedAccountService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -23,15 +24,13 @@ class MembershipService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final AuthenticatedAccountService accounts;
     private final MembershipRepository memberships;
-    private final AuditRepository audit;
-    private final CircleAuditService auditOutcomes;
+    private final AuditService audit;
 
     MembershipService(AuthenticatedAccountService accounts, MembershipRepository memberships,
-            AuditRepository audit, CircleAuditService auditOutcomes) {
+            AuditService audit) {
         this.accounts = accounts;
         this.memberships = memberships;
         this.audit = audit;
-        this.auditOutcomes = auditOutcomes;
     }
 
     @Transactional(noRollbackFor = CircleFailure.class)
@@ -361,13 +360,13 @@ class MembershipService {
 
     private CircleFailure invalid(UUID actorId, String action, String targetType, UUID targetId,
             UUID circleId, String code) {
-        auditOutcomes.recordOutcome(actorId, action, targetType, targetId, circleId, "INVALID");
+        audit.recordOutcome(actorId, action, targetType, targetId, circleId, "INVALID");
         return new CircleFailure(code);
     }
 
     private CircleFailure denied(UUID actorId, String action, String targetType, UUID targetId,
             UUID circleId, String code) {
-        auditOutcomes.recordOutcome(actorId, action, targetType, targetId, circleId, "DENIED");
+        audit.recordOutcome(actorId, action, targetType, targetId, circleId, "DENIED");
         return new CircleFailure(code);
     }
 
