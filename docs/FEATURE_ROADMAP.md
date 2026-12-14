@@ -2,10 +2,10 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
-**Current feature:** 3B - location-history retention and backup expiry is approved and in progress
-**Current work package:** Retention ADR, threat model, and policy contract
-**Immediate next action:** verify the policy documentation package, then close out 3B without adding storage or ingestion
-**Next planned feature:** 3B - approve location-history retention and backup expiry
+**Current feature:** 3B - location-history retention and backup expiry is complete
+**Current work package:** None - 3B policy boundary closed out
+**Immediate next action:** prepare the 3C proposal; do not implement until separately approved
+**Next planned feature:** 3C - choose the maps, geocoding, and routing provider boundary
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
 This is Kinly's single delivery-planning document. The PRD defines what the
@@ -508,7 +508,19 @@ run `49288994950` passed for commit `c140965502a9cb353babd718d61e03b0d4908acd`.
 No location permission, ingestion, provider, cache, cloud resource, or spend
 was introduced. Feature 3A is complete within the approved algorithm-only
 boundary; Feature 3B requires a new proposal and explicit approval.
-| 3B | Approve location-history retention and backup expiry. | ADR receives product, legal, privacy, security, and operations approval before real location is stored; it covers default duration, latest-location handling, derived data, caches, exports, deletion, legal holds, and backup expiry. | **In progress** |
+| 3B | Approve location-history retention and backup expiry. | ADR receives product, legal, privacy, security, and operations approval before real location is stored; it covers default duration, latest-location handling, derived data, caches, exports, deletion, legal holds, and backup expiry. | **Complete** |
+
+#### 3B close-out - retention policy boundary
+
+ADR 0005 records the approved 30-day history default, 35-day maximum backup
+residual window, restore-time filtering, and explicit expiring legal/safety
+holds. The PRD, technical specification, proposal, and location-retention
+threat model are aligned. Repository guardrails run `49306732156` passed for
+commit `db677a06deb63477830915c102317f375104b7ad`. No location storage,
+ingestion, migration, deletion job, cloud backup, provider, or spend was
+introduced. Executable retention, deletion, restore, and user-facing history
+tests remain required when the approved location-history implementation is
+reached; Feature 3C requires a new proposal and approval.
 | 3C | Choose the maps, geocoding, and routing provider boundary. | ADR covers privacy, South African coverage, data location, SDK/server data flow, rate limits, cost, offline/degraded behaviour, replacement, and test strategy before map-dependent production UI begins. | Planned |
 | 3D | Share and view one authorised foreground location. | Validated, idempotent, order-safe ingestion; authorised latest read; approved retention and server approximation; Android/iOS contextual permission and map/card states; freshness and uncertainty; and cross-circle/consent denial tests pass. | Planned |
 | 3E | Buffer and ingest location while temporarily offline. | Batch limits, local encryption decision, retry, duplicate, order, invalid sample, consent change, reboot, logout deletion, and retention tests pass on the backend and both clients. | Planned |
