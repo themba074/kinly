@@ -2,10 +2,10 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
-**Current feature:** 3A - server-side approximation algorithm is approved and in progress
-**Current work package:** ADR and synthetic algorithm test-vector contract
-**Immediate next action:** run the full backend suite and repository guardrails, then close out the algorithm decision
-**Next planned feature:** 3A - approve the server-side approximation algorithm
+**Current feature:** 3A - server-side approximation algorithm is complete
+**Current work package:** None - 3A closed out
+**Immediate next action:** prepare the 3B proposal; do not implement until separately approved
+**Next planned feature:** 3B - approve location-history retention and backup expiry
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
 This is Kinly's single delivery-planning document. The PRD defines what the
@@ -493,7 +493,7 @@ next but remains unproposed and unapproved; completing 2B does not authorise it.
 
 | ID | Feature outcome | Completion gate | Status |
 |---|---|---|---|
-| 3A | Approve the server-side approximation algorithm. | ADR covers radius/transform, stability, boundary leakage, cache rules, and test vectors. | **In progress** |
+| 3A | Approve the server-side approximation algorithm. | ADR covers radius/transform, stability, boundary leakage, cache rules, and test vectors. | **Complete** |
 
 #### 3A implementation evidence - transform contract package
 
@@ -502,9 +502,12 @@ explicit uncertainty radius that includes source accuracy. The backend
 `ServerApproximationTransform` is intentionally not wired to an endpoint or
 storage path; it rejects invalid and unsafe WGS84 inputs and has synthetic
 tests for stability, normalization, disclosure bounds, and invalid input.
-Targeted tests pass. No location permission, ingestion, provider, cache, cloud
-resource, or spend was introduced. Full-suite and repository-guardrail results
-remain the next close-out evidence.
+Targeted tests pass. The full backend suite passes 43 tests with zero
+failures/skips. Repository guardrails run `49288995056` and Backend verification
+run `49288994950` passed for commit `c140965502a9cb353babd718d61e03b0d4908acd`.
+No location permission, ingestion, provider, cache, cloud resource, or spend
+was introduced. Feature 3A is complete within the approved algorithm-only
+boundary; Feature 3B requires a new proposal and explicit approval.
 | 3B | Approve location-history retention and backup expiry. | ADR receives product, legal, privacy, security, and operations approval before real location is stored; it covers default duration, latest-location handling, derived data, caches, exports, deletion, legal holds, and backup expiry. | Planned |
 | 3C | Choose the maps, geocoding, and routing provider boundary. | ADR covers privacy, South African coverage, data location, SDK/server data flow, rate limits, cost, offline/degraded behaviour, replacement, and test strategy before map-dependent production UI begins. | Planned |
 | 3D | Share and view one authorised foreground location. | Validated, idempotent, order-safe ingestion; authorised latest read; approved retention and server approximation; Android/iOS contextual permission and map/card states; freshness and uncertainty; and cross-circle/consent denial tests pass. | Planned |

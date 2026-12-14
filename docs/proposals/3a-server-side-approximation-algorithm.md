@@ -1,6 +1,6 @@
 # Feature 3A proposal - server-side location approximation algorithm
 
-**Status:** Proposed - awaiting explicit approval
+**Status:** Complete - local MVP algorithm boundary
 **Date:** 2026-12-14
 **Roadmap ID:** 3A
 
