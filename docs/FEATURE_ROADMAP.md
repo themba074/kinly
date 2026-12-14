@@ -4,7 +4,7 @@
 **Last updated:** 14 December 2026
 **Current feature:** 2C - visible adult sharing controls are approved and in progress
 **Current work package:** Repository CI and close-out evidence
-**Immediate next action:** commit the locally verified 2C slice, request explicit push approval, then use repository CI to verify both iOS simulator jobs and the complete integration before close-out
+**Immediate next action:** request explicit approval to push the locally verified Feature 2C commits on `main`, then use repository CI to verify both iOS simulator jobs and the complete integration before close-out
 **Next planned feature:** 2C - give each adult member visible sharing controls
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
