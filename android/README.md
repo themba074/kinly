@@ -145,6 +145,9 @@ requests no permission by itself: the host must explain the value first and
 pass the platform result. Denied permission, membership loss, offline, and
 unavailable states fail closed; samples stay in memory and no background work
 starts. HTTP wiring and map presentation remain subsequent 3D packages.
+`HttpForegroundLocationRepository` now maps the foreground sample contract to
+the backend endpoint; it treats unauthorized, membership loss, offline, and
+malformed responses as non-success states without persisting coordinates.
 
 The provider settings are supplied only as Gradle properties for an approved
 environment:
