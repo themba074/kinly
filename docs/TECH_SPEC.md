@@ -330,7 +330,8 @@ framework names.
 
 ## 12. External providers
 
-Define backend interfaces for:
+Define backend interfaces for (the provider-neutral maps/geocoding/routing
+boundary is recorded in ADR 0006):
 
 - identity verification;
 - push notifications (FCM and APNs are platform necessities, wrapped by the
