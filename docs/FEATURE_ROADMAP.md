@@ -2,9 +2,9 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
-**Current feature:** 3A - server-side approximation algorithm is complete
-**Current work package:** None - 3A closed out
-**Immediate next action:** prepare the 3B proposal; do not implement until separately approved
+**Current feature:** 3B - location-history retention and backup expiry is proposed and awaiting approval
+**Current work package:** Proposal and legal/privacy decision scope
+**Immediate next action:** obtain explicit approval for the bounded 3B proposal, then record the retention decision before implementation
 **Next planned feature:** 3B - approve location-history retention and backup expiry
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
@@ -508,7 +508,7 @@ run `49288994950` passed for commit `c140965502a9cb353babd718d61e03b0d4908acd`.
 No location permission, ingestion, provider, cache, cloud resource, or spend
 was introduced. Feature 3A is complete within the approved algorithm-only
 boundary; Feature 3B requires a new proposal and explicit approval.
-| 3B | Approve location-history retention and backup expiry. | ADR receives product, legal, privacy, security, and operations approval before real location is stored; it covers default duration, latest-location handling, derived data, caches, exports, deletion, legal holds, and backup expiry. | Planned |
+| 3B | Approve location-history retention and backup expiry. | ADR receives product, legal, privacy, security, and operations approval before real location is stored; it covers default duration, latest-location handling, derived data, caches, exports, deletion, legal holds, and backup expiry. | **Proposed** |
 | 3C | Choose the maps, geocoding, and routing provider boundary. | ADR covers privacy, South African coverage, data location, SDK/server data flow, rate limits, cost, offline/degraded behaviour, replacement, and test strategy before map-dependent production UI begins. | Planned |
 | 3D | Share and view one authorised foreground location. | Validated, idempotent, order-safe ingestion; authorised latest read; approved retention and server approximation; Android/iOS contextual permission and map/card states; freshness and uncertainty; and cross-circle/consent denial tests pass. | Planned |
 | 3E | Buffer and ingest location while temporarily offline. | Batch limits, local encryption decision, retry, duplicate, order, invalid sample, consent change, reboot, logout deletion, and retention tests pass on the backend and both clients. | Planned |
