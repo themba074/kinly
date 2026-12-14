@@ -77,6 +77,71 @@ final class ForegroundLocationModel: ObservableObject {
     func clear() { state = .idle }
 }
 
+@MainActor
+final class HTTPForegroundLocationService: ForegroundLocationServing {
+    private unowned let authentication: IOSAuthRepository
+    private let session: URLSession
+    private let baseURL: URL
+
+    init(authentication: IOSAuthRepository, session: URLSession = .shared) {
+        self.authentication = authentication
+        self.session = session
+        self.baseURL = authentication.configuration.profileURL
+            .deletingLastPathComponent().appendingPathComponent("circles")
+    }
+
+    func upload(circleID: UUID, sample: ForegroundLocationSample) async -> ForegroundLocationResult {
+        guard let token = authentication.accessToken() else { return .permissionDenied }
+        let url = baseURL.appendingPathComponent(circleID.uuidString)
+            .appendingPathComponent("location-samples")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 3
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("Bearer (token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONEncoder().encode(UploadBody(sample: sample))
+        do {
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse else { return .unavailable }
+            switch http.statusCode {
+            case 201:
+                guard data.count <= 65_536,
+                      let result = try? JSONDecoder().decode(UploadResponse.self, from: data) else {
+                    return .unavailable
+                }
+                return .uploaded(outcome: result.outcome)
+            case 401: return .permissionDenied
+            case 404: return .membershipLost
+            default: return .unavailable
+            }
+        } catch let error as URLError where error.code == .notConnectedToInternet || error.code == .timedOut {
+            return .offline
+        } catch {
+            return .unavailable
+        }
+    }
+
+    private struct UploadBody: Encodable {
+        let sampleId: UUID
+        let capturedAt: Date
+        let latitude: Double
+        let longitude: Double
+        let accuracyMeters: Double
+        let source = "FOREGROUND"
+
+        init(sample: ForegroundLocationSample) {
+            sampleId = sample.sampleId; capturedAt = sample.capturedAt
+            latitude = sample.latitude; longitude = sample.longitude
+            accuracyMeters = sample.accuracyMeters
+        }
+    }
+
+    private struct UploadResponse: Decodable {
+        let outcome: String
+    }
+}
+
 extension CLLocation {
     var foregroundSample: ForegroundLocationSample {
         ForegroundLocationSample(

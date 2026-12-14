@@ -3,8 +3,8 @@
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
 **Current feature:** 3D - authorised foreground location is approved and in progress
-**Current work package:** Native foreground permission/state models and Android API wiring
-**Immediate next action:** add/verify iOS API wiring, then run cross-platform integration and accessibility verification
+**Current work package:** Native foreground permission/state models and API wiring
+**Immediate next action:** run cross-platform integration and accessibility verification, then close out 3D
 **Next planned feature:** 3D - share and view one authorised foreground location
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 

@@ -45,6 +45,9 @@ state, denial explains the value before any request, membership loss clears the
 state, and no background mode or persistent sample is introduced. HTTP upload
 wiring and map presentation remain subsequent 3D packages; simulator,
 physical-device, and interactive VoiceOver verification are still required.
+`HTTPForegroundLocationService` maps the foreground sample to the backend with
+no-store semantics and maps unauthorized, membership-loss, offline, and
+malformed responses to non-success states.
 
 ## Build and test
 
