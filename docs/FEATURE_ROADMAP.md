@@ -2,9 +2,9 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
-**Current feature:** 2D - consent and membership revocation hardening is complete
-**Current work package:** None - 2D closed out
-**Immediate next action:** prepare the 3A proposal; do not implement until separately approved
+**Current feature:** 3A - server-side approximation algorithm is proposed and awaiting approval
+**Current work package:** Proposal and ADR scope
+**Immediate next action:** obtain explicit approval for the bounded 3A proposal before writing implementation or ADR decisions
 **Next planned feature:** 3A - approve the server-side approximation algorithm
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
@@ -493,7 +493,7 @@ next but remains unproposed and unapproved; completing 2B does not authorise it.
 
 | ID | Feature outcome | Completion gate | Status |
 |---|---|---|---|
-| 3A | Approve the server-side approximation algorithm. | ADR covers radius/transform, stability, boundary leakage, cache rules, and test vectors. | Planned |
+| 3A | Approve the server-side approximation algorithm. | ADR covers radius/transform, stability, boundary leakage, cache rules, and test vectors. | **Proposed** |
 | 3B | Approve location-history retention and backup expiry. | ADR receives product, legal, privacy, security, and operations approval before real location is stored; it covers default duration, latest-location handling, derived data, caches, exports, deletion, legal holds, and backup expiry. | Planned |
 | 3C | Choose the maps, geocoding, and routing provider boundary. | ADR covers privacy, South African coverage, data location, SDK/server data flow, rate limits, cost, offline/degraded behaviour, replacement, and test strategy before map-dependent production UI begins. | Planned |
 | 3D | Share and view one authorised foreground location. | Validated, idempotent, order-safe ingestion; authorised latest read; approved retention and server approximation; Android/iOS contextual permission and map/card states; freshness and uncertainty; and cross-circle/consent denial tests pass. | Planned |
