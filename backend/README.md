@@ -112,6 +112,16 @@ an uncertainty radius that includes source accuracy, and rejects invalid or
 unsafe coordinates. Authorization must precede this transform; Feature 3D owns
 the endpoint, ingestion, freshness, and native presentation integration.
 
+Feature 3D adds foreground-only `POST /api/v1/circles/{circleId}/location-samples`
+and authorized latest reads at
+`GET /api/v1/circles/{circleId}/members/{subjectId}/location`. The first slice
+stores only one latest sample per subject/circle, rejects invalid or future
+coordinates, deduplicates client sample IDs, ignores older samples, rechecks
+Consent/Circles authorization, and returns no-store freshness/uncertainty
+metadata. Approximate reads use the server transform; paused, expired, revoked,
+removed, and cross-circle access fails closed. No history, background work,
+provider, map, or mobile permission path is included yet.
+
 The credentials in `compose.yaml` are fixed local-development values, not
 production secrets. Production configuration must use AWS Secrets Manager or
 another approved secret source.

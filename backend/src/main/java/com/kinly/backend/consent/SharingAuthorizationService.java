@@ -8,6 +8,9 @@ public interface SharingAuthorizationService {
     Optional<SharingDecision> authorize(UUID subjectAccountId, UUID viewerAccountId,
             UUID circleId, String purpose);
 
+    Optional<SharingDecision> authorizeSubject(UUID subjectAccountId, UUID circleId,
+            String purpose);
+
     record SharingDecision(String precision, long grantVersion) {
     }
 }

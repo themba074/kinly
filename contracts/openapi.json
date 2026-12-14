@@ -311,6 +311,34 @@
           "503": { "$ref": "#/components/responses/ConsentUnavailable" }
         }
       }
+    },
+    "/circles/{circleId}/location-samples": {
+      "post": {
+        "operationId": "uploadForegroundLocationSample",
+        "summary": "Upload one consent-authorized foreground location sample",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ForegroundLocationSample" } } } },
+        "responses": {
+          "201": { "description": "Sample accepted, duplicate, or stale", "headers": { "Cache-Control": { "schema": { "type": "string", "const": "no-store" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LocationUploadView" } } } },
+          "400": { "$ref": "#/components/responses/InvalidLocationSample" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/LocationUnavailable" }
+        }
+      }
+    },
+    "/circles/{circleId}/members/{subjectId}/location": {
+      "get": {
+        "operationId": "getAuthorizedLatestLocation",
+        "summary": "Read one consent-authorized latest foreground location",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }, { "$ref": "#/components/parameters/AccountId" }],
+        "responses": {
+          "200": { "description": "Latest location with freshness and uncertainty", "headers": { "Cache-Control": { "schema": { "type": "string", "const": "no-store" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LatestLocationView" } } } },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/LocationUnavailable" }
+        }
+      }
     }
   },
   "components": {
@@ -466,6 +494,33 @@
           "locationCollectionActive": { "type": "boolean", "const": false }
         }
       },
+      "ForegroundLocationSample": {
+        "type": "object", "additionalProperties": false,
+        "required": ["sampleId", "capturedAt", "latitude", "longitude", "accuracyMeters", "source"],
+        "properties": {
+          "sampleId": { "type": "string", "format": "uuid" },
+          "capturedAt": { "type": "string", "format": "date-time" },
+          "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+          "accuracyMeters": { "type": "number", "minimum": 0, "maximum": 100000 },
+          "source": { "type": "string", "const": "FOREGROUND" }
+        }
+      },
+      "LocationUploadView": {
+        "type": "object", "additionalProperties": false, "required": ["outcome", "sampleId"],
+        "properties": { "outcome": { "type": "string", "enum": ["ACCEPTED", "DUPLICATE", "STALE"] }, "sampleId": { "type": "string", "format": "uuid" } }
+      },
+      "LatestLocationView": {
+        "type": "object", "additionalProperties": false,
+        "required": ["subjectId", "circleId", "latitude", "longitude", "uncertaintyMeters", "capturedAt", "receivedAt", "stale", "precision"],
+        "properties": {
+          "subjectId": { "type": "string", "format": "uuid" }, "circleId": { "type": "string", "format": "uuid" },
+          "latitude": { "type": "number" }, "longitude": { "type": "number" },
+          "uncertaintyMeters": { "type": "number", "minimum": 0 }, "capturedAt": { "type": "string", "format": "date-time" },
+          "receivedAt": { "type": "string", "format": "date-time" }, "stale": { "type": "boolean" },
+          "precision": { "type": "string", "enum": ["APPROXIMATE", "PRECISE"] }
+        }
+      },
       "SafeError": {
         "type": "object",
         "additionalProperties": false,
@@ -478,7 +533,7 @@
             "INVALID_CIRCLE", "CIRCLE_NOT_FOUND", "CIRCLE_LIMIT_REACHED", "OWNER_MUST_DELETE_OR_TRANSFER",
             "CIRCLES_UNAVAILABLE", "INVALID_INVITATION", "INVITATION_UNAVAILABLE",
             "CIRCLE_MEMBER_LIMIT_REACHED", "INVALID_MEMBERSHIP", "INVALID_SHARING_GRANT",
-            "AUDIENCE_CONFIRMATION_REQUIRED", "SHARING_VERSION_CONFLICT", "CONSENT_UNAVAILABLE"]
+            "AUDIENCE_CONFIRMATION_REQUIRED", "SHARING_VERSION_CONFLICT", "CONSENT_UNAVAILABLE", "INVALID_LOCATION_SAMPLE", "LOCATION_NOT_AUTHORIZED", "LOCATION_UNAVAILABLE"]
           },
           "message": { "type": "string" }
         }
@@ -542,6 +597,9 @@
       "InvalidSharingGrant": { "description": "Sharing state, precision, expiry, timezone, or audience confirmation is invalid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
       "SharingVersionConflict": { "description": "The expected sharing version is stale", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
       "ConsentUnavailable": { "description": "Consent mutation rate-limit state is unavailable", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } }
+      ,
+      "InvalidLocationSample": { "description": "Foreground location sample is invalid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } },
+      "LocationUnavailable": { "description": "Location is unavailable, unauthorized, stale, or not yet collected", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SafeError" } } } }
     }
   },
   "x-kinly-contract-state": "local-subject-owned-adult-sharing-controls",

@@ -104,6 +104,22 @@ public class SharingGrantService implements SharingAuthorizationService {
         return Optional.of(new SharingDecision(row.precision(), row.version()));
     }
 
+    @Override
+    @Transactional(noRollbackFor = ConsentFailure.class)
+    public Optional<SharingDecision> authorizeSubject(UUID subjectAccountId, UUID circleId,
+            String purpose) {
+        if (!"LIVE_LOCATION".equals(purpose)
+                || memberships.activeMembership(circleId, subjectAccountId).isEmpty()) {
+            return Optional.empty();
+        }
+        SharingGrantRepository.GrantRow row = grants.findForUpdate(subjectAccountId, circleId)
+                .map(value -> expireIfNeeded(subjectAccountId, value)).orElse(null);
+        if (row == null || !"ACTIVE".equals(row.state())) {
+            return Optional.empty();
+        }
+        return Optional.of(new SharingDecision(row.precision(), row.version()));
+    }
+
     private GrantView view(UUID subjectId, UUID circleId,
             SharingGrantRepository.GrantRow row) {
         List<CircleMembershipAccessService.AudienceMember> eligible =

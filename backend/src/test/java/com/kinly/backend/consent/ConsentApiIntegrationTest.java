@@ -267,6 +267,45 @@ class ConsentApiIntegrationTest {
     }
 
     @Test
+    void foregroundLocationIsIdempotentOrderedConsentBoundAndApproximateOnRead() throws Exception {
+        UUID circleId = createCircle("location-owner-a", "Location adults");
+        UUID memberId = addMember(circleId, "location-member-a", "MEMBER");
+        mvc.perform(put(path(circleId)).header("Authorization", bearer("location-owner-a"))
+                        .contentType("application/json")
+                        .content(change(UUID.randomUUID(), 0, "ACTIVE", "APPROXIMATE", null, null, true)))
+                .andExpect(status().isOk());
+
+        UUID sampleId = UUID.randomUUID();
+        Instant capturedAt = Instant.now().minusSeconds(5);
+        String sample = sample(sampleId, capturedAt,  -33.9249, 18.4241, 12);
+        mvc.perform(post(locationPath(circleId)).header("Authorization", bearer("location-owner-a"))
+                        .contentType("application/json").content(sample))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.outcome").value("ACCEPTED"));
+        mvc.perform(post(locationPath(circleId)).header("Authorization", bearer("location-owner-a"))
+                        .contentType("application/json").content(sample))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.outcome").value("DUPLICATE"));
+        mvc.perform(post(locationPath(circleId)).header("Authorization", bearer("location-owner-a"))
+                        .contentType("application/json")
+                        .content(sample(UUID.randomUUID(), capturedAt.minusSeconds(1), -33.9, 18.4, 12)))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.outcome").value("STALE"));
+
+        mvc.perform(get(locationReadPath(circleId, accountId("location-owner-a")))
+                        .header("Authorization", bearer("location-member-a")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.precision").value("APPROXIMATE"))
+                .andExpect(jsonPath("$.stale").value(false))
+                .andExpect(jsonPath("$.uncertaintyMeters").value(org.hamcrest.Matchers.greaterThan(700.0)));
+
+        mvc.perform(put(path(circleId)).header("Authorization", bearer("location-owner-a"))
+                        .contentType("application/json")
+                        .content(change(UUID.randomUUID(), 1, "PAUSED", null, null, null, false)))
+                .andExpect(status().isOk());
+        mvc.perform(get(locationReadPath(circleId, accountId("location-owner-a")))
+                        .header("Authorization", bearer("location-member-a")))
+                .andExpect(status().isNotFound());
+        assertThat(memberId).isNotNull();
+    }
+
+    @Test
     void concurrentSameVersionMutationsSerializeWithoutResurrection() throws Exception {
         UUID circleId = createCircle("consent-owner-race", "Race adults");
         UUID memberId = addMember(circleId, "consent-member-race", "MEMBER");
@@ -335,6 +374,14 @@ class ConsentApiIntegrationTest {
         return "/api/v1/circles/" + circleId + "/sharing-grant";
     }
 
+    private static String locationPath(UUID circleId) {
+        return "/api/v1/circles/" + circleId + "/location-samples";
+    }
+
+    private static String locationReadPath(UUID circleId, UUID subjectId) {
+        return "/api/v1/circles/" + circleId + "/members/" + subjectId + "/location";
+    }
+
     private static String bearer(String token) {
         return "Bearer " + token;
     }
@@ -351,6 +398,14 @@ class ConsentApiIntegrationTest {
 
     private static String nullable(String value) {
         return value == null ? "null" : "\"" + value + "\"";
+    }
+
+    private static String sample(UUID sampleId, Instant capturedAt, double latitude,
+            double longitude, double accuracyMeters) {
+        return "{\"sampleId\":\"" + sampleId + "\",\"capturedAt\":\""
+                + capturedAt + "\",\"latitude\":" + latitude + ",\"longitude\":"
+                + longitude + ",\"accuracyMeters\":" + accuracyMeters
+                + ",\"source\":\"FOREGROUND\"}";
     }
 
     private static Jwt jwt(String subject) {

@@ -20,3 +20,9 @@ slice.
 Feature 3D and the later history slice must add the executable tests, runbook,
 metrics, and user-facing retention/deletion states before any real location is
 stored.
+
+Feature 3D's foreground-only backend slice adds a latest sample table and
+server-authorized read/write paths. It stores no history, uses no provider, and
+returns `no-store` responses with source timestamps, accuracy-derived
+uncertainty, and a stale flag. The location authorization matrix and mobile
+permission/lifecycle evidence remain open until the native packages complete.
