@@ -1,6 +1,6 @@
 # Feature 3D proposal - one authorised foreground location
 
-**Status:** Proposed - awaiting explicit approval
+**Status:** Complete - local foreground-only boundary
 **Date:** 2026-12-14
 **Roadmap ID:** 3D
 
