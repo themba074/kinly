@@ -48,6 +48,8 @@ physical-device, and interactive VoiceOver verification are still required.
 `HTTPForegroundLocationService` maps the foreground sample to the backend with
 no-store semantics and maps unauthorized, membership-loss, offline, and
 malformed responses to non-success states.
+The Home screen now exposes the same truthful foreground-location card without
+claiming live data, map availability, or background collection.
 
 ## Build and test
 

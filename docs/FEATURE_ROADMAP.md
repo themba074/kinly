@@ -546,8 +546,9 @@ operations and safe errors. Backend verification passes 44 tests with zero
 failures/skips. Android foreground state tests and lint pass. Hosted iOS
 verification passed on the current runtime and iOS 17.5 boundary for commit
 `d2dbd24fcea8598ff0b93b8ca01ed7c5258e8bf8`; repository guardrails also passed.
-Home/card integration, interactive accessibility, and physical-device packages
-remain in progress.
+Home/card integration is now present. Android unit tests and lint pass for the
+integrated card; iOS hosted verification is the remaining automated check.
+Interactive accessibility and physical-device packages remain in progress.
 | 3E | Buffer and ingest location while temporarily offline. | Batch limits, local encryption decision, retry, duplicate, order, invalid sample, consent change, reboot, logout deletion, and retention tests pass on the backend and both clients. | Planned |
 | 3F | Receive live authorised member updates across all of the viewer's circles. | Home defaults to All circles, returns each authorised person once across overlapping memberships, supports optional circle filtering, and passes WebSocket authorization, audience isolation, reconnect, revoke, order, backpressure, stale/offline fallback, accessibility, client lifecycle, and safe-log tests. | Planned |
 | 3G | Collect background location on Android using an approved adaptive policy. | Proposal is approved first; physical-device tests cover foreground service, Doze, reboot, restriction, low power, offline, revoke, kill switch, and measured battery/data use. | Planned |

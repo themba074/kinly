@@ -148,6 +148,8 @@ starts. HTTP wiring and map presentation remain subsequent 3D packages.
 `HttpForegroundLocationRepository` now maps the foreground sample contract to
 the backend endpoint; it treats unauthorized, membership loss, offline, and
 malformed responses as non-success states without persisting coordinates.
+The Home screen now exposes a truthful foreground-location card; it does not
+claim live data, map availability, or background collection.
 
 The provider settings are supplied only as Gradle properties for an approved
 environment:

@@ -120,6 +120,7 @@ private struct HomeView: View {
 
                 if case .signedIn = authModel.state {
                     CircleContextCard(model: circleModel)
+                    ForegroundLocationCard()
                 }
 
                 BackendStatusCard(statusModel: statusModel)
@@ -128,7 +129,7 @@ private struct HomeView: View {
                     .overlay(Color.kinlyBorder)
 
                 Text(
-                    "Joining or selecting a circle does not start location sharing. Location, notification, and safety features are not available in this build."
+                    "Foreground location sharing is consent-led. Background collection and live maps are not enabled in this build."
                 )
                 .font(.subheadline)
                 .foregroundStyle(Color.kinlyInk600)
@@ -150,6 +151,29 @@ private struct HomeView: View {
                 circleModel.clear()
             }
         }
+    }
+}
+
+struct ForegroundLocationCard: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Foreground location")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Color.kinlyOcean900)
+            Text("Choose a sharing mode before Kinly requests foreground location access.")
+                .foregroundStyle(Color.kinlyInk600)
+            Text("No background collection or map is active.")
+                .foregroundStyle(Color.kinlyInk600)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.kinlySky100)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 20).stroke(Color.kinlyBorder, lineWidth: 1) }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Foreground location sharing status")
+        .accessibilityValue("Ready when you choose to share")
+        .accessibilityIdentifier("foreground_location_card")
     }
 }
 

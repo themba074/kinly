@@ -315,15 +315,35 @@ private fun HomeContent(
         )
         if (authState is AuthUiState.SignedIn) {
             CircleContextCard(circleState, onCircleRetry, onCircleSelect)
+            ForegroundLocationCard()
         }
 
         HorizontalDivider(color = Border)
 
         Text(
-            text = "Joining or selecting a circle does not start location sharing. Location, notification, and safety features are not available in this build.",
+            text = "Foreground location sharing is consent-led. Background collection and live maps are not enabled in this build.",
             style = MaterialTheme.typography.bodyMedium,
             color = Ink600,
         )
+    }
+}
+
+@Composable
+internal fun ForegroundLocationCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth().semantics {
+            contentDescription = "Foreground location sharing status"
+            stateDescription = "Ready when you choose to share"
+        },
+        colors = CardDefaults.cardColors(containerColor = Sky100),
+        border = BorderStroke(1.dp, Border),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Foreground location", style = MaterialTheme.typography.titleLarge, color = Ocean900)
+            Text("Choose a sharing mode before Kinly requests foreground location access.", color = Ink600)
+            Text("No background collection or map is active.", color = Ink600)
+        }
     }
 }
 
