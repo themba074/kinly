@@ -45,7 +45,7 @@ public class LocationService {
         Instant receivedAt = Instant.now();
         var results = samples.stream().map(sample -> {
             validate(circleId, sample);
-            if (!batches.insert(subject, circleId, sample, receivedAt)) {
+            if (!batches.insert(subject, circleId, sample, receivedAt, decision.grantVersion())) {
                 return new BatchItem(sample.sampleId(), "DUPLICATE");
             }
             var outcome = locations.upsert(subject, circleId, sample, receivedAt,

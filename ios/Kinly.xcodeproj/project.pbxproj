@@ -15,6 +15,8 @@
 		B10000000000000000000006 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* AppConfiguration.swift */; };
 		B10000000000000000000011 /* Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* Authentication.swift */; };
 		B10000000000000000000013 /* Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* Sharing.swift */; };
+		B10000000000000000000014 /* ForegroundLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* ForegroundLocation.swift */; };
+		B10000000000000000000015 /* ForegroundLocationQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* ForegroundLocationQueue.swift */; };
 		B10000000000000000000009 /* BackendHealthParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* BackendHealthParserTests.swift */; };
 		B1000000000000000000000A /* BackendStatusModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A /* BackendStatusModelTests.swift */; };
 		B1000000000000000000000B /* DebugShowcase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000D /* DebugShowcase.swift */; };
@@ -51,6 +53,8 @@
 		A10000000000000000000008 /* Info-Release.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info-Release.plist"; sourceTree = "<group>"; };
 		A10000000000000000000011 /* Authentication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Authentication.swift; sourceTree = "<group>"; };
 		A10000000000000000000013 /* Sharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sharing.swift; sourceTree = "<group>"; };
+		A10000000000000000000014 /* ForegroundLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForegroundLocation.swift; sourceTree = "<group>"; };
+		A10000000000000000000015 /* ForegroundLocationQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForegroundLocationQueue.swift; sourceTree = "<group>"; };
 		A10000000000000000000009 /* BackendHealthParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendHealthParserTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000000A /* BackendStatusModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendStatusModelTests.swift; sourceTree = "<group>"; };
 		A1000000000000000000000B /* Kinly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kinly.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -104,6 +108,8 @@
 				A10000000000000000000006 /* AppConfiguration.swift */,
 				A10000000000000000000011 /* Authentication.swift */,
 				A10000000000000000000013 /* Sharing.swift */,
+				A10000000000000000000014 /* ForegroundLocation.swift */,
+				A10000000000000000000015 /* ForegroundLocationQueue.swift */,
 				A10000000000000000000002 /* BackendStatus.swift */,
 				A10000000000000000000003 /* BackendStatusClient.swift */,
 				A10000000000000000000004 /* BackendStatusModel.swift */,
@@ -281,6 +287,8 @@
 				B10000000000000000000001 /* KinlyApp.swift in Sources */,
 				B10000000000000000000011 /* Authentication.swift in Sources */,
 				B10000000000000000000013 /* Sharing.swift in Sources */,
+				B10000000000000000000014 /* ForegroundLocation.swift in Sources */,
+				B10000000000000000000015 /* ForegroundLocationQueue.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
