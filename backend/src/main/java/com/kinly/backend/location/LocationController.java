@@ -2,6 +2,7 @@ package com.kinly.backend.location;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,13 @@ final class LocationController {
                 .body(locations.upload(jwt, circleId, sample));
     }
 
+    @PostMapping("/api/v1/circles/{circleId}/location-samples:batch")
+    ResponseEntity<LocationService.BatchView> uploadBatch(@AuthenticationPrincipal Jwt jwt,
+            @PathVariable("circleId") UUID circleId, @RequestBody BatchRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
+                .body(locations.uploadBatch(jwt, circleId, request.samples()));
+    }
+
     @GetMapping("/api/v1/circles/{circleId}/members/{subjectId}/location")
     ResponseEntity<?> read(@AuthenticationPrincipal Jwt jwt, @PathVariable("circleId") UUID circleId,
             @PathVariable("subjectId") UUID subjectId) {
@@ -36,6 +44,8 @@ final class LocationController {
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).cacheControl(CacheControl.noStore())
                         .body(Map.of("code", "LOCATION_UNAVAILABLE", "message", "Location unavailable")));
     }
+
+    record BatchRequest(List<LocationRequests.Sample> samples) { }
 
     @ExceptionHandler(LocationFailure.class)
     ResponseEntity<Map<String, String>> failure(LocationFailure failure) {

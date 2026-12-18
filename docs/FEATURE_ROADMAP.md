@@ -2,9 +2,9 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
-**Current feature:** 3E - offline location buffering and batch ingestion is proposed and awaiting approval
-**Current work package:** Proposal and queue/batch contract scope
-**Immediate next action:** obtain explicit approval for the bounded 3E proposal before writing queue, batch, or retry code
+**Current feature:** 3E - offline location buffering and batch ingestion is in progress
+**Current work package:** Backend batch contract and idempotent durable sample store
+**Immediate next action:** verify backend batch ingestion, then implement native offline queues
 **Next planned feature:** 3E - buffer and ingest location while temporarily offline
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 

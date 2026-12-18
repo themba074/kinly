@@ -28,7 +28,7 @@ class OpenApiFoundationContractTest {
         assertThat(document.path("servers").path(0).path("url").asString())
                 .isEqualTo("http://localhost:8080/api/v1");
         assertThat(document.path("paths").isObject()).isTrue();
-        assertThat(document.path("paths").size()).isEqualTo(17);
+        assertThat(document.path("paths").size()).isEqualTo(18);
         JsonNode profileRead = document.path("paths").path("/me").path("get");
         assertThat(profileRead.path("operationId").asString()).isEqualTo("getMyProfile");
         assertThat(profileRead.path("security").path(0).has("bearerAccessToken")).isTrue();
@@ -67,6 +67,8 @@ class OpenApiFoundationContractTest {
                 .path("operationId").asString()).isEqualTo("changeMyCircleSharingGrant");
         assertThat(document.path("paths").path("/circles/{circleId}/location-samples").path("post")
                 .path("operationId").asString()).isEqualTo("uploadForegroundLocationSample");
+        assertThat(document.path("paths").path("/circles/{circleId}/location-samples:batch").path("post")
+                .path("operationId").asString()).isEqualTo("uploadForegroundLocationSampleBatch");
         assertThat(document.path("paths").path("/circles/{circleId}/members/{subjectId}/location")
                 .path("get").path("operationId").asString()).isEqualTo("getAuthorizedLatestLocation");
         JsonNode profile = document.path("components").path("schemas").path("MinimalProfile");

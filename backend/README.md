@@ -122,6 +122,12 @@ metadata. Approximate reads use the server transform; paused, expired, revoked,
 removed, and cross-circle access fails closed. No history, background work,
 provider, map, or mobile permission path is included yet.
 
+Feature 3E adds `POST /api/v1/circles/{circleId}/location-samples:batch` for
+temporarily offline clients. Requests contain 1-100 schema-versioned samples;
+the server rechecks consent and membership, deduplicates each item by
+subject/circle/sample ID, and returns per-item `ACCEPTED`, `DUPLICATE`, or
+`STALE` outcomes. Native queue and retry lifecycle work is the next package.
+
 The credentials in `compose.yaml` are fixed local-development values, not
 production secrets. Production configuration must use AWS Secrets Manager or
 another approved secret source.

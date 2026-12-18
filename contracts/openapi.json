@@ -339,6 +339,21 @@
           "404": { "$ref": "#/components/responses/LocationUnavailable" }
         }
       }
+    },
+    "/circles/{circleId}/location-samples:batch": {
+      "post": {
+        "operationId": "uploadForegroundLocationSampleBatch",
+        "summary": "Upload an idempotent batch of consent-authorized foreground samples",
+        "security": [{ "bearerAccessToken": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/CircleId" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BatchLocationRequest" } } } },
+        "responses": {
+          "201": { "description": "Per-sample outcomes", "headers": { "Cache-Control": { "schema": { "type": "string", "const": "no-store" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BatchLocationView" } } } },
+          "400": { "$ref": "#/components/responses/InvalidLocationSample" },
+          "401": { "$ref": "#/components/responses/AuthenticationRequired" },
+          "404": { "$ref": "#/components/responses/LocationUnavailable" }
+        }
+      }
     }
   },
   "components": {
@@ -496,15 +511,24 @@
       },
       "ForegroundLocationSample": {
         "type": "object", "additionalProperties": false,
-        "required": ["sampleId", "capturedAt", "latitude", "longitude", "accuracyMeters", "source"],
+        "required": ["sampleId", "capturedAt", "latitude", "longitude", "accuracyMeters", "source", "schemaVersion"],
         "properties": {
           "sampleId": { "type": "string", "format": "uuid" },
           "capturedAt": { "type": "string", "format": "date-time" },
           "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
           "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
           "accuracyMeters": { "type": "number", "minimum": 0, "maximum": 100000 },
-          "source": { "type": "string", "const": "FOREGROUND" }
+          "source": { "type": "string", "const": "FOREGROUND" },
+          "schemaVersion": { "type": "integer", "const": 1 }
         }
+      },
+      "BatchLocationRequest": {
+        "type": "object", "additionalProperties": false, "required": ["samples"],
+        "properties": { "samples": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/components/schemas/ForegroundLocationSample" } } }
+      },
+      "BatchLocationView": {
+        "type": "object", "additionalProperties": false, "required": ["results"],
+        "properties": { "results": { "type": "array", "items": { "$ref": "#/components/schemas/LocationUploadView" } } }
       },
       "LocationUploadView": {
         "type": "object", "additionalProperties": false, "required": ["outcome", "sampleId"],
@@ -533,7 +557,7 @@
             "INVALID_CIRCLE", "CIRCLE_NOT_FOUND", "CIRCLE_LIMIT_REACHED", "OWNER_MUST_DELETE_OR_TRANSFER",
             "CIRCLES_UNAVAILABLE", "INVALID_INVITATION", "INVITATION_UNAVAILABLE",
             "CIRCLE_MEMBER_LIMIT_REACHED", "INVALID_MEMBERSHIP", "INVALID_SHARING_GRANT",
-            "AUDIENCE_CONFIRMATION_REQUIRED", "SHARING_VERSION_CONFLICT", "CONSENT_UNAVAILABLE", "INVALID_LOCATION_SAMPLE", "LOCATION_NOT_AUTHORIZED", "LOCATION_UNAVAILABLE"]
+            "AUDIENCE_CONFIRMATION_REQUIRED", "SHARING_VERSION_CONFLICT", "CONSENT_UNAVAILABLE", "INVALID_LOCATION_SAMPLE", "INVALID_LOCATION_BATCH", "LOCATION_NOT_AUTHORIZED", "LOCATION_UNAVAILABLE"]
           },
           "message": { "type": "string" }
         }

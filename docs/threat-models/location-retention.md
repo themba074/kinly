@@ -26,3 +26,9 @@ server-authorized read/write paths. It stores no history, uses no provider, and
 returns `no-store` responses with source timestamps, accuracy-derived
 uncertainty, and a stale flag. The location authorization matrix and mobile
 permission/lifecycle evidence remain open until the native packages complete.
+
+Feature 3E adds a bounded durable batch table. Requests are capped at 100
+samples, use a unique subject/circle/sample key for retry-safe deduplication,
+validate schema and coordinates, and recheck consent before insertion. Batch
+responses expose outcomes only; native queues must clear on logout or revoked
+access and later history work must apply the approved retention workflow.

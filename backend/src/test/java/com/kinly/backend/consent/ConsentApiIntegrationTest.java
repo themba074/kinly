@@ -306,6 +306,27 @@ class ConsentApiIntegrationTest {
     }
 
     @Test
+    void foregroundLocationBatchIsIdempotentPerSample() throws Exception {
+        UUID circleId = createCircle("location-owner-batch", "Location batch adults");
+        addMember(circleId, "location-member-batch", "MEMBER");
+        mvc.perform(put(path(circleId)).header("Authorization", bearer("location-owner-batch"))
+                        .contentType("application/json")
+                        .content(change(UUID.randomUUID(), 0, "ACTIVE", "PRECISE", null, null, true)))
+                .andExpect(status().isOk());
+        String first = sample(UUID.randomUUID(), Instant.now().minusSeconds(4), -33.9, 18.4, 10);
+        String second = sample(UUID.randomUUID(), Instant.now().minusSeconds(2), -33.91, 18.41, 11);
+        String batch = "{\"samples\":[" + first + "," + second + "]}";
+        mvc.perform(post(batchLocationPath(circleId)).header("Authorization", bearer("location-owner-batch"))
+                        .contentType("application/json").content(batch))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.results[0].outcome").value("ACCEPTED"))
+                .andExpect(jsonPath("$.results[1].outcome").value("ACCEPTED"));
+        mvc.perform(post(batchLocationPath(circleId)).header("Authorization", bearer("location-owner-batch"))
+                        .contentType("application/json").content(batch))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.results[0].outcome").value("DUPLICATE"))
+                .andExpect(jsonPath("$.results[1].outcome").value("DUPLICATE"));
+    }
+
+    @Test
     void concurrentSameVersionMutationsSerializeWithoutResurrection() throws Exception {
         UUID circleId = createCircle("consent-owner-race", "Race adults");
         UUID memberId = addMember(circleId, "consent-member-race", "MEMBER");
@@ -378,6 +399,10 @@ class ConsentApiIntegrationTest {
         return "/api/v1/circles/" + circleId + "/location-samples";
     }
 
+    private static String batchLocationPath(UUID circleId) {
+        return "/api/v1/circles/" + circleId + "/location-samples:batch";
+    }
+
     private static String locationReadPath(UUID circleId, UUID subjectId) {
         return "/api/v1/circles/" + circleId + "/members/" + subjectId + "/location";
     }
@@ -405,7 +430,7 @@ class ConsentApiIntegrationTest {
         return "{\"sampleId\":\"" + sampleId + "\",\"capturedAt\":\""
                 + capturedAt + "\",\"latitude\":" + latitude + ",\"longitude\":"
                 + longitude + ",\"accuracyMeters\":" + accuracyMeters
-                + ",\"source\":\"FOREGROUND\"}";
+                + ",\"source\":\"FOREGROUND\",\"schemaVersion\":1}";
     }
 
     private static Jwt jwt(String subject) {

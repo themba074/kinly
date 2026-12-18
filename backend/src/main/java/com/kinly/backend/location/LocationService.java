@@ -7,6 +7,7 @@ import com.kinly.backend.identity.AuthenticatedAccountService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
@@ -19,16 +20,40 @@ public class LocationService {
     private final CircleMembershipAccessService memberships;
     private final SharingAuthorizationService authorization;
     private final LatestLocationRepository locations;
+    private final LocationBatchRepository batches;
     private final AuditService audit;
 
     public LocationService(AuthenticatedAccountService accounts,
             CircleMembershipAccessService memberships, SharingAuthorizationService authorization,
-            LatestLocationRepository locations, AuditService audit) {
+            LatestLocationRepository locations, LocationBatchRepository batches, AuditService audit) {
         this.accounts = accounts;
         this.memberships = memberships;
         this.authorization = authorization;
         this.locations = locations;
+        this.batches = batches;
         this.audit = audit;
+    }
+
+    @Transactional(noRollbackFor = LocationFailure.class)
+    public BatchView uploadBatch(Jwt jwt, UUID circleId, List<LocationRequests.Sample> samples) {
+        UUID subject = accounts.requireAccountId(jwt);
+        if (samples == null || samples.isEmpty() || samples.size() > 100) {
+            throw new LocationFailure("INVALID_LOCATION_BATCH");
+        }
+        var decision = authorization.authorizeSubject(subject, circleId, "LIVE_LOCATION")
+                .orElseThrow(() -> denied(subject, circleId, "LOCATION_UPLOAD"));
+        Instant receivedAt = Instant.now();
+        var results = samples.stream().map(sample -> {
+            validate(circleId, sample);
+            if (!batches.insert(subject, circleId, sample, receivedAt)) {
+                return new BatchItem(sample.sampleId(), "DUPLICATE");
+            }
+            var outcome = locations.upsert(subject, circleId, sample, receivedAt,
+                    decision.grantVersion());
+            return new BatchItem(sample.sampleId(), outcome.name());
+        }).toList();
+        audit.record(subject, "LOCATION_UPLOAD", "LOCATION", circleId, circleId, "SUCCESS");
+        return new BatchView(results);
     }
 
     @Transactional(noRollbackFor = LocationFailure.class)
@@ -75,6 +100,7 @@ public class LocationService {
     private void validate(UUID circleId, LocationRequests.Sample sample) {
         if (circleId == null || sample == null || sample.sampleId() == null
                 || sample.capturedAt() == null || sample.source() == null
+                || sample.schemaVersion() != 1
                 || !"FOREGROUND".equals(sample.source())
                 || !Double.isFinite(sample.latitude()) || !Double.isFinite(sample.longitude())
                 || !Double.isFinite(sample.accuracyMeters()) || sample.accuracyMeters() < 0
@@ -92,6 +118,8 @@ public class LocationService {
     }
 
     public record UploadView(String outcome, UUID sampleId) { }
+    public record BatchView(List<BatchItem> results) { }
+    public record BatchItem(UUID sampleId, String outcome) { }
     public record LocationView(UUID subjectId, UUID circleId, double latitude, double longitude,
             double uncertaintyMeters, Instant capturedAt, Instant receivedAt, boolean stale,
             String precision) { }
