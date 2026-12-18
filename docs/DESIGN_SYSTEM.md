@@ -39,6 +39,12 @@ These tokens translate the selected mockup into implementable values. They must
 be checked in real native components for WCAG contrast and adjusted before the
 first production UI is approved.
 
+Implementation note: these hex values are the source of truth for native theme
+definitions. Do not substitute nearby values or derive them from screenshots.
+The v2 map-first UI proposal uses these tokens while keeping map imagery,
+coordinates, and member identities clearly synthetic or unavailable until the
+corresponding product features are approved.
+
 | Token | Value | Intended use |
 | --- | --- | --- |
 | `ocean-900` | `#0B2E59` | Primary headings and high-emphasis text |

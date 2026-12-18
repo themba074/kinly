@@ -5,12 +5,24 @@
 **Current feature:** 3E - offline location buffering and batch ingestion is in progress
 **Current work package:** Backend batch contract and idempotent durable sample store
 **Immediate next action:** verify backend batch ingestion, then implement native offline queues
-**Next planned feature:** 3E - buffer and ingest location while temporarily offline
+**Next planned feature:** 3F - implement the Ocean Sky v2 map-first mobile UI
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
 This is Kinly's single delivery-planning document. The PRD defines what the
 product must do, the technical specification defines how the system is shaped,
 and `AGENTS.md` defines how contributors work.
+
+## Quick status guide
+
+The header above is the only current-status pointer. **Current feature** is the
+one feature being delivered now; **Current work package** is the bounded slice
+being worked on; **Immediate next action** is the next dependency-ready action;
+and **Next planned feature** is queued but not approved for implementation.
+
+Feature states mean: **Planned** (queued), **Proposed** (scope written, waiting
+for approval), **Approved** (approved but not started), **In progress** (active
+delivery), **Complete** (verified and documented), **Blocked** (needs a genuine
+blocker resolved), and **Deferred** (intentionally paused).
 
 ## 1. How features move through the roadmap
 
