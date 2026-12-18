@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.lifecycleScope
 import com.kinly.app.auth.AppAuthRepository
 import com.kinly.app.auth.AuthConfig
 import com.kinly.app.circles.HttpCircleRepository
@@ -17,6 +18,10 @@ import com.kinly.app.data.HttpBackendStatusRepository
 import com.kinly.app.presentation.BackendStatusViewModel
 import com.kinly.app.ui.KinlyApp
 import com.kinly.app.ui.theme.KinlyTheme
+import com.kinly.app.location.HttpForegroundLocationRepository
+import com.kinly.app.location.QueuedForegroundLocationRepository
+import com.kinly.app.location.SharedPreferencesForegroundLocationPendingStore
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val authRepository by lazy { AppAuthRepository(applicationContext, AuthConfig.fromBuild()) }
@@ -28,6 +33,12 @@ class MainActivity : ComponentActivity() {
     }
     private val sharingViewModel: SharingViewModel by viewModels {
         SharingViewModel.factory(HttpSharingRepository(BuildConfig.CIRCLES_URL, authRepository))
+    }
+    private val foregroundLocationRepository by lazy {
+        QueuedForegroundLocationRepository(
+            HttpForegroundLocationRepository(BuildConfig.CIRCLES_URL, authRepository),
+            SharedPreferencesForegroundLocationPendingStore(applicationContext),
+        )
     }
     private val authLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -55,5 +66,10 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch { foregroundLocationRepository.flush() }
     }
 }

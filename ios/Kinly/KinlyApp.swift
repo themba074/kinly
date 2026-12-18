@@ -7,6 +7,7 @@ struct KinlyApp: App {
     @StateObject private var authModel: AuthModel
     @StateObject private var circleModel: CircleModel
     @StateObject private var sharingModel: SharingModel
+    private let queuedLocationService: QueuedForegroundLocationService
 
     init() {
         let client = URLSessionBackendStatusClient(
@@ -16,6 +17,9 @@ struct KinlyApp: App {
             wrappedValue: BackendStatusModel(client: client)
         )
         let authentication = IOSAuthRepository(configuration: AuthConfiguration.from())
+        queuedLocationService = QueuedForegroundLocationService(
+            delegate: HTTPForegroundLocationService(authentication: authentication)
+        )
         _authModel = StateObject(wrappedValue: AuthModel(repository: authentication))
         _circleModel = StateObject(
             wrappedValue: CircleModel(service: IOSCircleRepository(authentication: authentication))
@@ -28,6 +32,7 @@ struct KinlyApp: App {
     var body: some Scene {
         WindowGroup {
             appRoot
+                .task { _ = await queuedLocationService.flush() }
         }
     }
 
