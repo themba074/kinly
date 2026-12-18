@@ -128,6 +128,12 @@ the server rechecks consent and membership, deduplicates each item by
 subject/circle/sample ID, and returns per-item `ACCEPTED`, `DUPLICATE`, or
 `STALE` outcomes. Native queue and retry lifecycle work is the next package.
 
+The approved 3F live-update contract now defines versioned subscription, update,
+and stream-state values in `LiveLocationContracts`. These values are contract
+only at this stage; authorization, WebSocket transport, cursor replay, and
+client lifecycle handling must be implemented and tested before live updates
+are exposed.
+
 The credentials in `compose.yaml` are fixed local-development values, not
 production secrets. Production configuration must use AWS Secrets Manager or
 another approved secret source.
