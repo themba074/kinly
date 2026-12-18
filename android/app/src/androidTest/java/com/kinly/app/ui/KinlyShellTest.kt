@@ -35,6 +35,8 @@ class KinlyShellTest {
         composeRule.onNodeWithText("Joining or selecting a circle does not start location sharing. Location, notification, and safety features are not available in this build.")
             .performScrollTo()
             .assertIsDisplayed()
+        composeRule.onNodeWithText("Map unavailable in this build").assertIsDisplayed()
+        composeRule.onNodeWithText("Places").assertDoesNotExist()
     }
 
     @Test

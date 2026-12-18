@@ -89,7 +89,6 @@ import com.kinly.app.ui.theme.Sky100
 
 internal enum class Destination(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Rounded.Home),
-    Places("Places", Icons.Rounded.LocationOn),
     Safety("Safety", Icons.Rounded.Security),
     History("History", Icons.Rounded.History),
     Settings("Settings", Icons.Rounded.Settings),
@@ -294,16 +293,31 @@ private fun HomeContent(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Care starts with connection",
+                text = "Home",
                 style = MaterialTheme.typography.headlineMedium,
                 color = Ocean900,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "This early build checks only whether Kinly's development service is ready.",
+                text = "Your circle, at a glance",
                 style = MaterialTheme.typography.bodyLarge,
                 color = Ink600,
             )
+        }
+
+        OceanSkyMapSurface()
+
+        Button(
+            onClick = { },
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = com.kinly.app.ui.theme.Sky500,
+                contentColor = Ocean900,
+            ),
+        ) {
+            Icon(Icons.Rounded.LocationOn, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Send a gentle check-in", fontWeight = FontWeight.SemiBold)
         }
 
         BackendStatusCard(state = state, onRetry = onRetry)
@@ -325,6 +339,27 @@ private fun HomeContent(
             style = MaterialTheme.typography.bodyMedium,
             color = Ink600,
         )
+    }
+}
+
+@Composable
+private fun OceanSkyMapSurface() {
+    Card(
+        modifier = Modifier.fillMaxWidth().height(250.dp).semantics {
+            contentDescription = "Map area unavailable"
+            stateDescription = "Synthetic preview only; no live map or member coordinates"
+        },
+        colors = CardDefaults.cardColors(containerColor = Sky100),
+        border = BorderStroke(1.dp, Border),
+        shape = RoundedCornerShape(24.dp),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = Ocean700, modifier = Modifier.size(40.dp))
+                Text("Map unavailable in this build", color = Ocean900, fontWeight = FontWeight.SemiBold)
+                Text("Live maps and member coordinates are not enabled yet.", color = Ink600, textAlign = TextAlign.Center)
+            }
+        }
     }
 }
 

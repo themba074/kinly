@@ -2,10 +2,10 @@
 
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
-**Current feature:** 3E - offline location buffering and batch ingestion is in progress
-**Current work package:** Native queue lifecycle wiring and verification
-**Immediate next action:** run native Android/iOS verification and record close-out evidence
-**Next planned feature:** 3F - implement the Ocean Sky v2 map-first mobile UI
+**Current feature:** 3F - Ocean Sky v2 map-first mobile UI is in progress
+**Current work package:** Native Ocean Sky shell and truthful map-first Home surface
+**Immediate next action:** implement the approved Android and iOS UI package, then verify accessibility and release boundaries
+**Next planned feature:** 3G - collect background location on Android using an approved adaptive policy
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 
 This is Kinly's single delivery-planning document. The PRD defines what the
@@ -566,8 +566,21 @@ at 44 tests with zero failures/skips. Interactive TalkBack/VoiceOver speech,
 physical-device review, and connected Android UI execution remain unverified.
 No background collection, history, provider, map SDK, or cloud behavior was
 introduced. Feature 3E requires a new proposal and explicit approval.
-| 3E | Buffer and ingest location while temporarily offline. | Batch limits, local encryption decision, retry, duplicate, order, invalid sample, consent change, reboot, logout deletion, and retention tests pass on the backend and both clients. | **Proposed** |
-| 3F | Receive live authorised member updates across all of the viewer's circles. | Home defaults to All circles, returns each authorised person once across overlapping memberships, supports optional circle filtering, and passes WebSocket authorization, audience isolation, reconnect, revoke, order, backpressure, stale/offline fallback, accessibility, client lifecycle, and safe-log tests. | Planned |
+
+| 3E | Buffer and ingest location while temporarily offline. | Batch limits, local encryption decision, retry, duplicate, order, invalid sample, consent change, reboot, logout deletion, and retention tests pass on the backend and both clients. | **Complete** |
+
+#### 3E close-out - offline batch and native queue boundary
+
+Feature 3E adds Flyway V8 durable sample storage, a bounded batch endpoint with
+per-sample accepted/duplicate/stale outcomes, consent rechecks, and native
+offline queue persistence with foreground retry and logout/revocation clearing.
+The final backend verification passed 45 tests in run `50285562822`; repository
+guardrails passed in run `50285562868`; iOS verification passed in run
+`50191161576`; and Android verification passed in run `50190430521`. No
+background mode, provider, cloud resource, or precise-coordinate logging was
+introduced. Interactive physical-device review remains outside this boundary.
+
+| 3F | Implement the Ocean Sky v2 map-first mobile UI and later authorised member updates. | UI shell preserves the approved four-tab hierarchy, truthful map/unavailable states, exact Ocean Sky tokens, accessibility, and the later all-circles authorization/live-update boundary. | **In progress** |
 | 3G | Collect background location on Android using an approved adaptive policy. | Proposal is approved first; physical-device tests cover foreground service, Doze, reboot, restriction, low power, offline, revoke, kill switch, and measured battery/data use. | Planned |
 | 3H | Collect background location on iOS using an approved adaptive policy. | Proposal is approved first; physical-device tests cover authorization changes, relaunch, reduced accuracy, low power, offline, revoke, kill switch, and measured battery/data use. | Planned |
 
@@ -575,8 +588,9 @@ introduced. Feature 3E requires a new proposal and explicit approval.
 
 **Approval boundary:** The user approved this roadmap scope amendment and the
 related Ocean Sky design-baseline amendment on 15 November 2026. Feature 3F
-remains **Planned**. This approval does not start 3F, bypass 0G or Features 1A
-through 3E, select a map provider, or approve implementation when 3F is reached.
+may now proceed because Features 0A through 3E are complete. This does not
+select a map provider or approve live/background location behavior beyond the
+bounded UI package.
 
 **Outcome and scope:** Home will default to an **All circles** map showing every
 unique person whose current location the viewer is authorised to access through

@@ -88,17 +88,29 @@ private struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Care starts with connection")
+                    Text("Home")
                         .font(.title.bold())
                         .foregroundStyle(Color.kinlyOcean900)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("home_heading")
                     Text(
-                        "This early build checks only whether Kinly's development service is ready."
+                        "Your circle, at a glance"
                     )
                     .font(.body)
                     .foregroundStyle(Color.kinlyInk600)
                 }
+
+                OceanSkyMapSurface()
+
+                Button { } label: {
+                    Label("Send a gentle check-in", systemImage: "paperplane.fill")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color.kinlySky500)
+                .foregroundStyle(Color.kinlyOcean900)
+                .accessibilityHint("No check-in is sent in this build")
+                .accessibilityIdentifier("home_check_in_button")
 
                 NavigationLink {
                     UnavailableDestinationView(
@@ -151,6 +163,31 @@ private struct HomeView: View {
                 circleModel.clear()
             }
         }
+    }
+}
+
+private struct OceanSkyMapSurface: View {
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "mappin.and.ellipse")
+                .font(.system(size: 36))
+                .foregroundStyle(Color.kinlyOcean700)
+            Text("Map unavailable in this build")
+                .font(.headline)
+                .foregroundStyle(Color.kinlyOcean900)
+            Text("Live maps and member coordinates are not enabled yet.")
+                .font(.subheadline)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Color.kinlyInk600)
+        }
+        .frame(maxWidth: .infinity, minHeight: 250)
+        .background(Color.kinlySky100)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 24).stroke(Color.kinlyBorder, lineWidth: 1) }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Map area unavailable")
+        .accessibilityValue("Synthetic preview only; no live map or member coordinates")
+        .accessibilityIdentifier("home_map_surface")
     }
 }
 
@@ -881,17 +918,23 @@ extension View {
 }
 
 extension Color {
-    static let kinlyOcean900 = Color(red: 0.04, green: 0.16, blue: 0.27)
-    static let kinlyOcean700 = Color(red: 0.04, green: 0.35, blue: 0.52)
-    static let kinlySky500 = Color(red: 0.15, green: 0.66, blue: 0.91)
-    static let kinlySky50 = Color(red: 0.96, green: 0.98, blue: 1.00)
-    static let kinlySky100 = Color(red: 0.87, green: 0.95, blue: 0.99)
-    static let kinlyInk600 = Color(red: 0.32, green: 0.40, blue: 0.48)
-    static let kinlyBorder = Color(red: 0.84, green: 0.89, blue: 0.93)
-    static let kinlyFresh600 = Color(red: 0.08, green: 0.60, blue: 0.45)
-    static let kinlyFresh100 = Color(red: 0.86, green: 0.97, blue: 0.93)
-    static let kinlyStale600 = Color(red: 0.72, green: 0.47, blue: 0.12)
-    static let kinlyStale100 = Color(red: 1.00, green: 0.95, blue: 0.81)
-    static let kinlyDanger600 = Color(red: 0.85, green: 0.25, blue: 0.20)
-    static let kinlyDanger100 = Color(red: 0.99, green: 0.90, blue: 0.88)
+    static let kinlyOcean900 = Color(hex: 0x0B2E59)
+    static let kinlyOcean700 = Color(hex: 0x0756A3)
+    static let kinlySky500 = Color(hex: 0x25A9E8)
+    static let kinlySky50 = Color(hex: 0xF3FAFE)
+    static let kinlySky100 = Color(hex: 0xDDF3FF)
+    static let kinlyInk600 = Color(hex: 0x52657A)
+    static let kinlyBorder = Color(hex: 0xD7E3EC)
+    static let kinlyFresh600 = Color(hex: 0x159A73)
+    static let kinlyFresh100 = Color(hex: 0xDCF7EC)
+    static let kinlyStale600 = Color(hex: 0xB7791F)
+    static let kinlyStale100 = Color(hex: 0xFFF1CF)
+    static let kinlyDanger600 = Color(hex: 0xD93F32)
+    static let kinlyDanger100 = Color(hex: 0xFDE5E1)
+
+    private init(hex: UInt, opacity: Double = 1) {
+        self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255,
+                  green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255, opacity: opacity)
+    }
 }
