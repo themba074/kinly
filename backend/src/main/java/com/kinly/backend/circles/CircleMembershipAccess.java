@@ -22,6 +22,11 @@ final class CircleMembershipAccess implements CircleMembershipAccessService {
     }
 
     @Override
+    public List<UUID> activeCircleIds(UUID accountId) {
+        return memberships.activeCircleIds(accountId);
+    }
+
+    @Override
     public List<AudienceMember> activeAudience(UUID circleId, UUID subjectAccountId) {
         return memberships.listMembers(circleId).stream()
                 .filter(row -> !subjectAccountId.equals(row.accountId()))

@@ -97,6 +97,34 @@ public class LocationService {
                 decision.orElseThrow().precision()));
     }
 
+    @Transactional(noRollbackFor = LocationFailure.class)
+    public LiveLocationContracts.SubscriptionView subscribe(Jwt jwt, int protocolVersion) {
+        UUID viewer = accounts.requireAccountId(jwt);
+        if (protocolVersion != 1) throw new LocationFailure("UNSUPPORTED_LIVE_PROTOCOL");
+        var updates = new java.util.LinkedHashMap<UUID, LiveLocationContracts.UpdateView>();
+        for (UUID circleId : memberships.activeCircleIds(viewer)) {
+            for (var candidate : locations.authorizedCandidates(circleId)) {
+                UUID subject = candidate.subjectId();
+                if (subject.equals(viewer) || updates.containsKey(subject)) continue;
+                var decision = authorization.authorize(subject, viewer, circleId, "LIVE_LOCATION");
+                if (decision.isEmpty()) continue;
+                boolean stale = candidate.capturedAt().isBefore(Instant.now().minus(MAX_AGE));
+                var point = "APPROXIMATE".equals(decision.orElseThrow().precision())
+                        ? ServerApproximationTransform.transform(candidate.latitude(), candidate.longitude(),
+                                candidate.accuracyMeters())
+                        : new ServerApproximationTransform.ApproximateLocation(candidate.latitude(),
+                                candidate.longitude(), candidate.accuracyMeters(), 0);
+                updates.put(subject, new LiveLocationContracts.UpdateView(
+                        UUID.nameUUIDFromBytes((subject + ":" + candidate.capturedAt()).getBytes()),
+                        subject, circleId, candidate.capturedAt(), candidate.receivedAt(),
+                        point.latitude(), point.longitude(), point.uncertaintyMeters(), stale,
+                        decision.orElseThrow().precision()));
+            }
+        }
+        audit.record(viewer, "LOCATION_READ", "LOCATION", viewer, null, "SUCCESS");
+        return new LiveLocationContracts.SubscriptionView(1, List.copyOf(updates.values()));
+    }
+
     private void validate(UUID circleId, LocationRequests.Sample sample) {
         if (circleId == null || sample == null || sample.sampleId() == null
                 || sample.capturedAt() == null || sample.source() == null

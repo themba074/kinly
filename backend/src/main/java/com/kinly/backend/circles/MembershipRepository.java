@@ -33,6 +33,14 @@ class MembershipRepository {
                 .stream().findFirst();
     }
 
+    List<UUID> activeCircleIds(UUID accountId) {
+        return jdbc.query("SELECT m.circle_id FROM circle_membership m "
+                        + "JOIN kinly_circle c ON c.id = m.circle_id "
+                        + "WHERE m.account_id = ? AND m.state = 'ACTIVE' AND c.state = 'ACTIVE' "
+                        + "ORDER BY m.circle_id LIMIT 50",
+                (rs, row) -> rs.getObject(1, UUID.class), accountId);
+    }
+
     int activeMemberCount(UUID circleId) {
         Integer value = jdbc.queryForObject("SELECT count(*) FROM circle_membership "
                 + "WHERE circle_id = ? AND state = 'ACTIVE'", Integer.class, circleId);

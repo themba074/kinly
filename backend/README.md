@@ -130,9 +130,12 @@ subject/circle/sample ID, and returns per-item `ACCEPTED`, `DUPLICATE`, or
 
 The approved 3F live-update contract now defines versioned subscription, update,
 and stream-state values in `LiveLocationContracts`. These values are contract
-only at this stage; authorization, WebSocket transport, cursor replay, and
-client lifecycle handling must be implemented and tested before live updates
-are exposed.
+The current server package adds an authenticated, no-store subscription snapshot
+at `GET /api/v1/live-location-subscriptions?protocolVersion=1`. It enumerates
+the viewer's active circles, calls Consent authorization for each subject,
+deduplicates overlapping subjects, applies server approximation, and caps each
+circle at 50 candidates. Persistent WebSocket transport and cursor replay are
+not implemented yet.
 
 The credentials in `compose.yaml` are fixed local-development values, not
 production secrets. Production configuration must use AWS Secrets Manager or

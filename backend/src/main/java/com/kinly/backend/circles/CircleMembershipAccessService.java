@@ -9,6 +9,9 @@ import java.util.UUID;
 public interface CircleMembershipAccessService {
     Optional<ActiveMembership> activeMembership(UUID circleId, UUID accountId);
 
+    /** Active circle IDs for a viewer, used only as input to subject authorization. */
+    List<UUID> activeCircleIds(UUID accountId);
+
     List<AudienceMember> activeAudience(UUID circleId, UUID subjectAccountId);
 
     record ActiveMembership(UUID circleId, UUID accountId, String role, Instant joinedAt) {

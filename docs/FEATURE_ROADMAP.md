@@ -3,8 +3,8 @@
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
 **Current feature:** 3F - Ocean Sky v2 map-first mobile UI is in progress
-**Current work package:** Live authorized-member update contract
-**Immediate next action:** implement server-side subscription authorization and negative tests
+**Current work package:** Server-side subscription authorization snapshot
+**Immediate next action:** add cross-circle and consent-negative integration coverage, then proceed to WebSocket transport
 **Next planned feature:** 3G - collect background location on Android using an approved adaptive policy
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 

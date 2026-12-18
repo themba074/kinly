@@ -36,6 +36,13 @@ final class LocationController {
                 .body(locations.uploadBatch(jwt, circleId, request.samples()));
     }
 
+    @GetMapping("/api/v1/live-location-subscriptions")
+    ResponseEntity<LiveLocationContracts.SubscriptionView> subscribe(@AuthenticationPrincipal Jwt jwt,
+            @org.springframework.web.bind.annotation.RequestParam("protocolVersion") int protocolVersion) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(locations.subscribe(jwt, protocolVersion));
+    }
+
     @GetMapping("/api/v1/circles/{circleId}/members/{subjectId}/location")
     ResponseEntity<?> read(@AuthenticationPrincipal Jwt jwt, @PathVariable("circleId") UUID circleId,
             @PathVariable("subjectId") UUID subjectId) {
