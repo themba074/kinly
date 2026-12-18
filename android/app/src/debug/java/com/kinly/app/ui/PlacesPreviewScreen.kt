@@ -129,7 +129,7 @@ internal fun PlacesPreviewScreen(
             )
         },
         bottomBar = {
-            KinlyNavigationBar(selected = Destination.Places, onSelected = {})
+            KinlyNavigationBar(selected = Destination.Home, onSelected = {})
         },
     ) { innerPadding ->
         LazyColumn(
