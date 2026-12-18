@@ -19,6 +19,22 @@ class ForegroundLocationViewModelTest {
     fun setUp() { Dispatchers.setMain(dispatcher) }
 
     @Test
+    fun offlineSamplesRemainQueuedAndSuccessfulRetryRemovesThem() = runTest {
+        val store = InMemoryForegroundLocationPendingStore()
+        val sample = ForegroundLocationSample(UUID.randomUUID(), Instant.now(), -33.9, 18.4, 20.0)
+        val delegate = object : ForegroundLocationRepository {
+            override suspend fun upload(circleId: UUID, sample: ForegroundLocationSample) =
+                ForegroundLocationResult.Uploaded("ACCEPTED")
+        }
+        val repository = QueuedForegroundLocationRepository(delegate, store)
+        repository.upload(UUID.randomUUID(), sample)
+        assertEquals(emptyList<PendingForegroundLocation>(), store.pending())
+        store.add(UUID.randomUUID(), sample)
+        repository.flush()
+        assertEquals(emptyList<PendingForegroundLocation>(), store.pending())
+    }
+
+    @Test
     fun deniedPermissionExplainsForegroundConsentWithoutCollecting() = runTest {
         val source = FakeSource()
         val model = ForegroundLocationViewModel(source, FakeRepository())

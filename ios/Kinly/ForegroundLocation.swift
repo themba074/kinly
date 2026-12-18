@@ -1,7 +1,7 @@
 import CoreLocation
 import Foundation
 
-struct ForegroundLocationSample: Equatable, Sendable {
+struct ForegroundLocationSample: Codable, Equatable, Sendable {
     let sampleId: UUID
     let capturedAt: Date
     let latitude: Double

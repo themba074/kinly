@@ -3,8 +3,8 @@
 **Status:** Active delivery plan  
 **Last updated:** 14 December 2026
 **Current feature:** 3E - offline location buffering and batch ingestion is in progress
-**Current work package:** Backend batch contract and idempotent durable sample store
-**Immediate next action:** verify backend batch ingestion, then implement native offline queues
+**Current work package:** Native offline sample queues and retry lifecycle
+**Immediate next action:** wire queue flush into foreground lifecycle and verify Android/iOS tests
 **Next planned feature:** 3F - implement the Ocean Sky v2 map-first mobile UI
 **Rule:** Approve one feature once, execute its bounded work packages directly, and stop only for a material scope decision or blocker.
 

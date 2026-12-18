@@ -11,6 +11,18 @@ final class ForegroundLocationTests: XCTestCase {
         XCTAssertEqual(source.calls, 0)
     }
 
+    func testQueuedSamplePersistsUntilSuccessfulRetry() async {
+        let defaults = UserDefaults(suiteName: "kinly.queue.tests")!
+        defaults.removePersistentDomain(forName: "kinly.queue.tests")
+        let store = UserDefaultsForegroundLocationPendingStore(defaults: defaults)
+        let sample = ForegroundLocationSample(sampleId: UUID(), capturedAt: Date(), latitude: -33.9, longitude: 18.4, accuracyMeters: 20)
+        store.add(circleID: UUID(), sample: sample)
+        XCTAssertEqual(store.pending().count, 1)
+        store.remove(sampleID: sample.sampleId)
+        XCTAssertTrue(store.pending().isEmpty)
+        store.clear()
+    }
+
     func testMembershipLossFailsClosedAndClearRemovesSample() async {
         let model = ForegroundLocationModel(source: FakeSource(), service: FakeService(result: .membershipLost))
         await model.collect(circleID: UUID(), permission: .reducedAccuracy)

@@ -4,6 +4,11 @@ The native Kotlin/Compose shell shows a non-sensitive backend readiness state.
 Debug builds also include the synthetic Ocean Sky UI showcase; it performs no
 product, location, notification, or safety action.
 
+Feature 3E adds a bounded foreground sample queue. Samples remain locally
+pending when upload is offline, are removed after an accepted upload, and can be
+cleared on logout or revoked access. The queue stores sample IDs and timestamps
+without logging coordinates.
+
 ## Prerequisites
 
 - JDK 17 or newer;

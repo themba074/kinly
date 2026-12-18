@@ -3,6 +3,11 @@
 The native SwiftUI foundation uses the approved Ocean Sky four-tab shell:
 Home, Safety, History, and Settings. A labelled Home control opens the
 unavailable Places screen. Home shows truthful backend and sign-in status.
+
+Feature 3E adds a UserDefaults-backed foreground sample queue. Offline samples
+remain pending until a later foreground retry, successful uploads remove their
+sample IDs, and logout or revoked access clears the queue. It does not enable
+background collection.
 The local identity work package uses the system browser with authorization code
 and PKCE, exact redirect/state validation, Keychain-backed session storage, and
 `/api/v1/me` profile confirmation when provider settings are supplied. Empty
