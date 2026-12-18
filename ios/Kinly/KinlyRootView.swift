@@ -186,7 +186,7 @@ private struct OceanSkyMapSurface: View {
         .overlay { RoundedRectangle(cornerRadius: 24).stroke(Color.kinlyBorder, lineWidth: 1) }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Map area unavailable")
-        .accessibilityValue("Synthetic preview only; no live map or member coordinates")
+        .accessibilityValue("Preview only; no live map or member coordinates")
         .accessibilityIdentifier("home_map_surface")
     }
 }
